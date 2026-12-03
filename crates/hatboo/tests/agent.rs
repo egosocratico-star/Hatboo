@@ -2278,7 +2278,9 @@ mod tests {
     mod empty_turn_tests {
         use super::*;
         use async_trait::async_trait;
-        use hatboo::agents::{AgentEvent, GoosePlatform, SessionConfig, StateMachineServicesConfig};
+        use hatboo::agents::{
+            AgentEvent, GoosePlatform, SessionConfig, StateMachineServicesConfig,
+        };
         use hatboo::config::permission::PermissionManager;
         use hatboo::config::GooseMode;
         use hatboo::conversation::message::{Message, MessageContent};

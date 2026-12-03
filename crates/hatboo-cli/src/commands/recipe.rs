@@ -65,28 +65,30 @@ where
 {
     let params_map = parse_params(params)?;
     match generate_deeplink(recipe_name, params_map) {
-        Ok((deeplink_url, recipe)) => match opener(&deeplink_url) {
-            Ok(_) => {
-                writeln!(
-                    out,
-                    "{} Opened recipe '{}' in Hatboo",
-                    style("✓").green().bold(),
-                    recipe.title
-                )?;
-                Ok(())
+        Ok((deeplink_url, recipe)) => {
+            match opener(&deeplink_url) {
+                Ok(_) => {
+                    writeln!(
+                        out,
+                        "{} Opened recipe '{}' in Hatboo",
+                        style("✓").green().bold(),
+                        recipe.title
+                    )?;
+                    Ok(())
+                }
+                Err(err) => {
+                    writeln!(
+                        out,
+                        "{} Failed to open recipe in Hatboo: {}",
+                        style("✗").red().bold(),
+                        err
+                    )?;
+                    writeln!(out, "Generated deeplink: {}", deeplink_url)?;
+                    writeln!(out, "You can manually copy and open the URL above, or ensure Hatboo is installed.")?;
+                    Err(anyhow::anyhow!("Failed to open recipe: {}", err))
+                }
             }
-            Err(err) => {
-                writeln!(
-                    out,
-                    "{} Failed to open recipe in Hatboo: {}",
-                    style("✗").red().bold(),
-                    err
-                )?;
-                writeln!(out, "Generated deeplink: {}", deeplink_url)?;
-                writeln!(out, "You can manually copy and open the URL above, or ensure Hatboo is installed.")?;
-                Err(anyhow::anyhow!("Failed to open recipe: {}", err))
-            }
-        },
+        }
         Err(err) => {
             writeln!(
                 out,

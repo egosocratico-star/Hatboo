@@ -36,8 +36,6 @@ pub mod otel;
 pub mod output_token_limit;
 pub mod permission;
 pub mod plugins;
-#[cfg(feature = "telemetry")]
-pub mod telemetry;
 pub mod prompt_template;
 pub mod providers;
 pub mod recipe;
@@ -51,6 +49,8 @@ pub mod skills;
 pub mod slash_commands;
 pub mod source_roots;
 pub mod sources;
+#[cfg(feature = "telemetry")]
+pub mod telemetry;
 pub use oi_kit_agent::subprocess;
 pub mod token_counter;
 mod tool_call_labels;

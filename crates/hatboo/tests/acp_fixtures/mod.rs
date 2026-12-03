@@ -456,7 +456,9 @@ pub async fn start_test_acp_server(
     });
 
     let mut services_config = hatboo::acp::server::acp_services_config(
-        Arc::new(hatboo::session::SessionManager::new(data_root.to_path_buf())),
+        Arc::new(hatboo::session::SessionManager::new(
+            data_root.to_path_buf(),
+        )),
         data_root.to_path_buf(),
         disable_session_naming,
         GoosePlatform::GooseCli,

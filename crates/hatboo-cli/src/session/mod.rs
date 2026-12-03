@@ -749,9 +749,12 @@ impl CliSession {
                 history.save(editor);
                 if let Some(task) = maybe_task {
                     let prev_plan_mode = self.plan_mode;
+                    let prev_ask_mode = self.ask_mode;
                     self.plan_mode = true;
+                    self.ask_mode = false;
                     let res = self.handle_message_input(&task, history, editor).await;
                     self.plan_mode = prev_plan_mode;
+                    self.ask_mode = prev_ask_mode;
                     res?;
                 } else {
                     self.plan_mode = !self.plan_mode;
@@ -767,9 +770,12 @@ impl CliSession {
                 history.save(editor);
                 if let Some(question) = maybe_question {
                     let prev_ask_mode = self.ask_mode;
+                    let prev_plan_mode = self.plan_mode;
                     self.ask_mode = true;
+                    self.plan_mode = false;
                     let res = self.handle_message_input(&question, history, editor).await;
                     self.ask_mode = prev_ask_mode;
+                    self.plan_mode = prev_plan_mode;
                     res?;
                 } else {
                     self.ask_mode = !self.ask_mode;
@@ -870,7 +876,11 @@ impl CliSession {
         editor: &mut rustyline::Editor<GooseCompleter, rustyline::history::DefaultHistory>,
     ) -> Result<()> {
         history.save(editor);
-        let outbound = if self.ask_mode {
+        let is_slash_cmd = content.trim_start().starts_with('/');
+        let is_status_cmd = content.trim() == "/status";
+        let outbound = if is_slash_cmd {
+            content.to_string()
+        } else if self.ask_mode {
             format!(
                 "[Ask/Chat Mode - Read Only] Answer the user's question clearly using read/search inspection only if needed. \
                  Do NOT modify files or run mutating commands.\n\n{}",
@@ -890,13 +900,51 @@ impl CliSession {
 
         let _provider = self.services.provider(&self.session_id).await?;
 
+        let prev_goose_mode = if self.ask_mode && !is_slash_cmd {
+            let current = Config::global().get_goose_mode().unwrap_or_default();
+            if current != GooseMode::Approve {
+                let _ = self
+                    .services
+                    .update_goose_mode(GooseMode::Approve, &self.session_id)
+                    .await;
+                Some(current)
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+
         println!();
         output::run_status_hook("thinking");
         output::show_thinking();
         let start_time = Instant::now();
-        self.process_agent_response(true, CancellationToken::default())
-            .await?;
+        let response_res = self
+            .process_agent_response(true, CancellationToken::default())
+            .await;
         output::hide_thinking();
+
+        if let Some(prev_mode) = prev_goose_mode {
+            let _ = self
+                .services
+                .update_goose_mode(prev_mode, &self.session_id)
+                .await;
+        }
+        response_res?;
+
+        if is_status_cmd {
+            let cli_mode = if self.ask_mode {
+                "ask (read-only)"
+            } else if self.plan_mode {
+                "plan"
+            } else {
+                "agent"
+            };
+            println!(
+                "  {}",
+                console::style(format!("CLI Mode: {cli_mode}")).dim()
+            );
+        }
 
         let elapsed = start_time.elapsed();
         let elapsed_str = format_elapsed_time(elapsed);
@@ -3283,7 +3331,8 @@ mod tests {
             vec![r"C:\tools\mcp.exe", "--arg", "value"]
         );
         assert_eq!(
-            hatboo::utils::split_command_args(r#""C:\Program Files\server\mcp.exe" --arg"#).unwrap(),
+            hatboo::utils::split_command_args(r#""C:\Program Files\server\mcp.exe" --arg"#)
+                .unwrap(),
             vec![r"C:\Program Files\server\mcp.exe", "--arg"]
         );
     }
