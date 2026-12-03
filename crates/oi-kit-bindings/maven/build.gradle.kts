@@ -62,7 +62,7 @@ mavenPublishing {
         name.set("Open Intelligence Kit")
         description.set("Kotlin/JVM bindings for the Open Intelligence Kit (oi-kit)")
         inceptionYear.set("2026")
-        url.set("https://github.com/aaif-goose/goose")
+        url.set("https://hatboo.local")
         licenses {
             license {
                 name.set("Apache License, Version 2.0")
@@ -78,9 +78,9 @@ mavenPublishing {
             }
         }
         scm {
-            connection.set("scm:git:https://github.com/aaif-goose/goose.git")
-            developerConnection.set("scm:git:ssh://git@github.com/aaif-goose/goose.git")
-            url.set("https://github.com/aaif-goose/goose")
+            connection.set("scm:git:https://hatboo.local")
+            developerConnection.set("scm:git:https://hatboo.local")
+            url.set("https://hatboo.local")
         }
     }
 }

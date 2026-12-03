@@ -269,6 +269,7 @@ pub struct CliSession {
     extension_loading: Option<AbortOnDropHandle<Result<Vec<ExtensionFailure>>>>,
     loading_announced: bool,
     plan_mode: bool,
+    ask_mode: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -354,6 +355,7 @@ impl CliSession {
             extension_loading,
             loading_announced: false,
             plan_mode: false,
+            ask_mode: false,
         }
     }
 
@@ -754,9 +756,31 @@ impl CliSession {
                 } else {
                     self.plan_mode = !self.plan_mode;
                     if self.plan_mode {
+                        self.ask_mode = false;
                         println!("  {}", console::style("└ Enabled planning mode.").dim());
                     } else {
                         println!("  {}", console::style("└ Disabled planning mode.").dim());
+                    }
+                }
+            }
+            InputResult::ToggleAskMode(maybe_question) => {
+                history.save(editor);
+                if let Some(question) = maybe_question {
+                    let prev_ask_mode = self.ask_mode;
+                    self.ask_mode = true;
+                    let res = self.handle_message_input(&question, history, editor).await;
+                    self.ask_mode = prev_ask_mode;
+                    res?;
+                } else {
+                    self.ask_mode = !self.ask_mode;
+                    if self.ask_mode {
+                        self.plan_mode = false;
+                        println!(
+                            "  {}",
+                            console::style("└ Enabled ask/chat mode (read-only).").dim()
+                        );
+                    } else {
+                        println!("  {}", console::style("└ Disabled ask/chat mode.").dim());
                     }
                 }
             }
@@ -846,7 +870,13 @@ impl CliSession {
         editor: &mut rustyline::Editor<GooseCompleter, rustyline::history::DefaultHistory>,
     ) -> Result<()> {
         history.save(editor);
-        let outbound = if self.plan_mode {
+        let outbound = if self.ask_mode {
+            format!(
+                "[Ask/Chat Mode - Read Only] Answer the user's question clearly using read/search inspection only if needed. \
+                 Do NOT modify files or run mutating commands.\n\n{}",
+                content
+            )
+        } else if self.plan_mode {
             format!(
                 "[Planning Mode] Before executing changes, outline a brief numbered step-by-step plan. \
                  Track progress as you work and end with a structured summary (`### Resumen`, \

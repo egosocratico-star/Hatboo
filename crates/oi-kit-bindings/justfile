@@ -103,7 +103,7 @@ crates-publish dry_run="true":
     while IFS= read -r crate; do \
         if [ "{{dry_run}}" = "false" ]; then \
             status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
-                --user-agent 'oi-kit-release (https://github.com/aaif-goose/goose)' \
+                --user-agent 'hatboo-release (https://hatboo.local' \
                 "https://crates.io/api/v1/crates/$crate/$version"); \
             case "$status" in \
                 200) echo "$crate $version is already published; skipping upload" ;; \
@@ -126,7 +126,7 @@ crates-publish dry_run="true":
                 sleep 10; \
             done; \
         fi; \
-    done < <(python3 crates/oi-kit-bindings/scripts/oi-kit-release.py crates)
+    done < <(python3 crates/oi-kit-bindings/scripts/hatboo-release.py crates)
 
 sync-release-artifacts: sync-package-versions
     python3 documentation/automation/oi-kit-api/generate.py
@@ -162,7 +162,7 @@ sync-package-versions:
     PY
 
 check-release-config:
-    python3 crates/oi-kit-bindings/scripts/oi-kit-release.py check-config
+    python3 crates/oi-kit-bindings/scripts/hatboo-release.py check-config
 
 check-version rust_version:
-    python3 crates/oi-kit-bindings/scripts/oi-kit-release.py check-version "{{rust_version}}"
+    python3 crates/oi-kit-bindings/scripts/hatboo-release.py check-version "{{rust_version}}"
