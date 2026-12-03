@@ -19,12 +19,12 @@ use hatboo::config::{
     configure_tetrate, Config, ConfigError, ExperimentManager, ExtensionEntry, GooseMode,
     PermissionManager,
 };
-#[cfg(feature = "telemetry")]
-use hatboo::telemetry::{get_telemetry_choice, TELEMETRY_ENABLED_KEY};
 use hatboo::providers::base::ConfigKey;
 use hatboo::providers::provider_test::test_provider_configuration;
 use hatboo::providers::{create, providers, retry_operation, RetryConfig};
 use hatboo::session::SessionType;
+#[cfg(feature = "telemetry")]
+use hatboo::telemetry::{get_telemetry_choice, TELEMETRY_ENABLED_KEY};
 use oi_kit_providers::thinking::ThinkingEffort;
 use serde_json::Value;
 use std::collections::HashMap;
@@ -165,11 +165,11 @@ pub fn configure_telemetry_consent_dialog() -> anyhow::Result<bool> {
     let config = Config::global();
 
     println!();
-    println!("{}", style("Help improve goose").bold());
+    println!("{}", style("Help improve Hatboo").bold());
     println!();
     println!(
         "{}",
-        style("Would you like to help improve goose by sharing anonymous usage data?").dim()
+        style("Would you like to Help improve Hatboo by sharing anonymous usage data?").dim()
     );
     println!(
         "{}",
@@ -224,7 +224,10 @@ pub fn configure_telemetry_consent_dialog() -> anyhow::Result<bool> {
 
 async fn handle_first_time_setup(config: &Config) -> anyhow::Result<()> {
     println!();
-    println!("{}", style("Welcome to Hatboo! Let's get you set up.").dim());
+    println!(
+        "{}",
+        style("Welcome to Hatboo! Let's get you set up.").dim()
+    );
     println!(
         "{}",
         style("  you can rerun this command later to update your configuration").dim()
@@ -237,7 +240,7 @@ async fn handle_first_time_setup(config: &Config) -> anyhow::Result<()> {
     }
 
     println!();
-    cliclack::intro(style(" goose-configure ").on_cyan().black())?;
+    cliclack::intro(style(" hatboo-configure ").on_cyan().black())?;
 
     let setup_method = cliclack::select("How would you like to set up your provider?")
         .item(
@@ -429,7 +432,7 @@ async fn handle_existing_config() -> anyhow::Result<()> {
     );
     println!();
 
-    cliclack::intro(style(" goose-configure ").on_cyan().black())?;
+    cliclack::intro(style(" hatboo-configure ").on_cyan().black())?;
     let action = cliclack::select("What would you like to configure?")
         .item(
             "providers",
@@ -1496,7 +1499,7 @@ pub async fn configure_settings_dialog() -> anyhow::Result<()> {
         .item(
             "recipe",
             "goose recipe github repo",
-            "goose will pull recipes from this repo if not found locally.",
+            "Hatboo will pull recipes from this repo if not found locally.",
         )
         .interact()?;
 
@@ -1604,7 +1607,7 @@ pub fn configure_telemetry_dialog() -> anyhow::Result<()> {
 
     let _ = cliclack::log::info(format!("Current telemetry status: {}", current_status));
 
-    let enabled = cliclack::confirm("Share anonymous usage data to help improve goose?")
+    let enabled = cliclack::confirm("Share anonymous usage data to Help improve Hatboo?")
         .initial_value(current_choice.unwrap_or(true))
         .interact()?;
 
@@ -1694,8 +1697,9 @@ pub fn configure_keyring_dialog() -> anyhow::Result<()> {
             // Set to empty string to enable keyring (absence or empty = enabled)
             config.set_param("GOOSE_DISABLE_KEYRING", Value::String("".to_string()))?;
             cliclack::outro("Secret storage set to system keyring (secure)")?;
-            let _ =
-                cliclack::log::info("You may need to restart goose for this change to take effect");
+            let _ = cliclack::log::info(
+                "You may need to Restart Hatboo for this change to take effect",
+            );
         }
         "file" => {
             // Set the disable flag to use file storage
@@ -1704,8 +1708,9 @@ pub fn configure_keyring_dialog() -> anyhow::Result<()> {
                 "Secret storage set to file ({}). Keep this file secure!",
                 secrets_path.display(),
             ))?;
-            let _ =
-                cliclack::log::info("You may need to restart goose for this change to take effect");
+            let _ = cliclack::log::info(
+                "You may need to Restart Hatboo for this change to take effect",
+            );
         }
         _ => unreachable!(),
     };
@@ -1969,7 +1974,7 @@ pub fn configure_max_turns_dialog() -> anyhow::Result<()> {
     config.set_param("GOOSE_MAX_TURNS", max_turns)?;
 
     cliclack::outro(format!(
-        "Set maximum turns to {} - goose will ask for input after {} consecutive actions",
+        "Set maximum turns to {} - Hatboo will ask for input after {} consecutive actions",
         max_turns, max_turns
     ))?;
 
@@ -2000,22 +2005,24 @@ pub async fn handle_openrouter_auth() -> anyhow::Result<()> {
     // Test configuration - get the model that was configured
     println!("\nTesting configuration...");
     let configured_model: String = config.get_goose_model()?;
-    let model_config =
-        match hatboo::model_config::model_config_from_user_config("openrouter", &configured_model) {
-            Ok(config) => config,
-            Err(e) => {
-                eprintln!("⚠️  Invalid model configuration: {}", e);
-                eprintln!("Your settings have been saved. Please check your model configuration.");
-                return Ok(());
-            }
-        };
+    let model_config = match hatboo::model_config::model_config_from_user_config(
+        "openrouter",
+        &configured_model,
+    ) {
+        Ok(config) => config,
+        Err(e) => {
+            eprintln!("⚠️  Invalid model configuration: {}", e);
+            eprintln!("Your settings have been saved. Please check your model configuration.");
+            return Ok(());
+        }
+    };
 
     match create("openrouter", Vec::new()).await {
         Ok(provider) => {
             let test_result = provider
                 .complete(
                     &model_config,
-                    "You are goose, an AI assistant.",
+                    "You are Hatboo, an AI assistant.",
                     &[Message::user().with_text("Say 'Configuration test successful!'")],
                     &[],
                 )
@@ -2037,7 +2044,9 @@ pub async fn handle_openrouter_auth() -> anyhow::Result<()> {
                             config: ExtensionConfig::Platform {
                                 name: "developer".to_string(),
                                 description: "Developer extension".to_string(),
-                                display_name: Some(hatboo::config::DEFAULT_DISPLAY_NAME.to_string()),
+                                display_name: Some(
+                                    hatboo::config::DEFAULT_DISPLAY_NAME.to_string(),
+                                ),
                                 bundled: Some(true),
                                 available_tools: Vec::new(),
                             },
@@ -2080,7 +2089,8 @@ pub async fn handle_tetrate_auth() -> anyhow::Result<()> {
     // Test configuration
     println!("\nTesting configuration...");
     let configured_model: String = config.get_goose_model()?;
-    if let Err(e) = hatboo::model_config::model_config_from_user_config("tetrate", &configured_model)
+    if let Err(e) =
+        hatboo::model_config::model_config_from_user_config("tetrate", &configured_model)
     {
         eprintln!("⚠️  Invalid model configuration: {}", e);
         eprintln!("Your settings have been saved. Please check your model configuration.");
@@ -2106,7 +2116,9 @@ pub async fn handle_tetrate_auth() -> anyhow::Result<()> {
                             config: ExtensionConfig::Platform {
                                 name: "developer".to_string(),
                                 description: "Developer extension".to_string(),
-                                display_name: Some(hatboo::config::DEFAULT_DISPLAY_NAME.to_string()),
+                                display_name: Some(
+                                    hatboo::config::DEFAULT_DISPLAY_NAME.to_string(),
+                                ),
                                 bundled: Some(true),
                                 available_tools: Vec::new(),
                             },

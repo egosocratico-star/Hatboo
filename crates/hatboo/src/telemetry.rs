@@ -45,10 +45,9 @@ pub fn set_session_context(interface: &str, is_resumed: bool) {
 }
 
 pub fn emit_session_started() {
-    if !is_telemetry_enabled() {
-        return;
+    if is_telemetry_enabled() {
+        // Hook for custom Hatboo telemetry when TELEMETRY_ENDPOINT is configured.
     }
-    // Hook for custom Hatboo telemetry when TELEMETRY_ENDPOINT is configured.
 }
 
 #[derive(Default, Clone)]
@@ -69,17 +68,15 @@ pub fn emit_error(error_type: &str, error_message: &str) {
 }
 
 pub fn emit_error_with_context(_error_type: &str, _context: ErrorContext) {
-    if !is_telemetry_enabled() {
-        return;
+    if is_telemetry_enabled() {
+        // Hook for custom Hatboo error telemetry.
     }
-    // Hook for custom Hatboo error telemetry.
 }
 
 pub fn emit_custom_slash_command_used() {
-    if !is_telemetry_enabled() {
-        return;
+    if is_telemetry_enabled() {
+        // Hook for custom Hatboo command telemetry.
     }
-    // Hook for custom Hatboo command telemetry.
 }
 
 pub fn classify_error(error: &str) -> &'static str {

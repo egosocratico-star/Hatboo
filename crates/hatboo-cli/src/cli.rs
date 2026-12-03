@@ -6,11 +6,11 @@ use hatboo::agents::{GoosePlatform, StateMachineServices, StateMachineServicesCo
 #[cfg(feature = "bundled-mcp")]
 use hatboo::builtin_extension::register_builtin_extensions;
 use hatboo::config::{Config, GooseMode};
-#[cfg(feature = "telemetry")]
-use hatboo::telemetry::get_telemetry_choice;
 use hatboo::recipe::Recipe;
 #[cfg(feature = "acp-http")]
 use hatboo::source_roots::SourceRoot;
+#[cfg(feature = "telemetry")]
+use hatboo::telemetry::get_telemetry_choice;
 #[cfg(feature = "bundled-mcp")]
 use hatboo_mcp::mcp_server_runner::{serve, McpCommand};
 #[cfg(feature = "bundled-mcp")]
