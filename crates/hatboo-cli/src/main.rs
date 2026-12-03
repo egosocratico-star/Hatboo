@@ -39,7 +39,7 @@ fn main() -> Result<()> {
     enable_windows_vt_processing();
 
     let handle = std::thread::Builder::new()
-        .name("goose-cli-main".to_string())
+        .name("hatboo-cli-main".to_string())
         .stack_size(8 * 1024 * 1024)
         .spawn(|| {
             let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -48,9 +48,9 @@ fn main() -> Result<()> {
                 .expect("Failed to build Tokio runtime");
             runtime.block_on(run())
         })
-        .map_err(|e| anyhow::anyhow!("Failed to spawn goose-cli main thread: {}", e))?;
+        .map_err(|e| anyhow::anyhow!("Failed to spawn hatboo-cli main thread: {}", e))?;
 
     handle
         .join()
-        .map_err(|_| anyhow::anyhow!("goose-cli main thread panicked"))?
+        .map_err(|_| anyhow::anyhow!("hatboo-cli main thread panicked"))?
 }

@@ -29,6 +29,7 @@ pub enum InputResult {
     Compact,
     ToggleFullToolOutput,
     TogglePlanMode(Option<String>),
+    ToggleAskMode(Option<String>),
     Edit(Option<String>),
     ListSkills,
     LoadSkills(Vec<String>),
@@ -234,6 +235,8 @@ fn handle_slash_command(input: &str) -> Option<InputResult> {
     const CMD_NEW: &str = "/new";
     const CMD_PLAN: &str = "/plan";
     const CMD_PLAN_WITH_SPACE: &str = "/plan ";
+    const CMD_ASK: &str = "/ask";
+    const CMD_ASK_WITH_SPACE: &str = "/ask ";
     const CMD_COMPACT: &str = "/compact";
     const CMD_SUMMARIZE_DEPRECATED: &str = "/summarize";
     const CMD_EDIT: &str = "/edit";
@@ -253,6 +256,19 @@ fn handle_slash_command(input: &str) -> Option<InputResult> {
                 Some(InputResult::TogglePlanMode(None))
             } else {
                 Some(InputResult::TogglePlanMode(Some(task)))
+            }
+        }
+        s if s == CMD_ASK => Some(InputResult::ToggleAskMode(None)),
+        s if s.starts_with(CMD_ASK_WITH_SPACE) => {
+            let question = s
+                .get(CMD_ASK_WITH_SPACE.len()..)
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            if question.is_empty() {
+                Some(InputResult::ToggleAskMode(None))
+            } else {
+                Some(InputResult::ToggleAskMode(Some(question)))
             }
         }
         "/?" | "/help" => {
@@ -448,6 +464,7 @@ fn help_text() -> String {
 /model [name] - Show the current model, or switch models for this session while keeping the same provider
 /model --provider <name> [model] - Switch to a different provider (optionally specifying a model)
 /plan [task] - Toggle planning mode, or run a task with step-by-step planning & checklist summary
+/ask [question] - Toggle read-only chat/Q&A mode, or ask a question without modifying files
 /compact - Compact the current conversation to reduce context length while preserving key information.
 {additional_builtin_help}/status - Show session status: session ID, model, provider, mode, and token usage.
 /edit [text] - Open your prompt editor to compose a message. Optionally pre-fill with text.
