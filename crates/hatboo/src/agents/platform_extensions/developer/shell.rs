@@ -1065,6 +1065,7 @@ mod tests {
         }
     }
 
+    #[allow(dead_code)]
     fn extract_shell_output(result: &CallToolResult) -> ShellOutput {
         let value = result
             .structured_content
