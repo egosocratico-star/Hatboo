@@ -1,0 +1,45 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Build & publish Windows binary
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@1.99.0
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: release-windows
+
+      - name: Build release binary
+        # aws-lc-sys needs NASM on Windows; the prebuilt variant avoids installing it.
+        env:
+          AWS_LC_SYS_PREBUILT_NASM: "1"
+        run: cargo build --release -p hatboo-cli --bin hatboo
+
+      - name: Verify binary
+        run: |
+          .\target\release\hatboo.exe --version
+
+      - name: Package
+        run: |
+          Compress-Archive -Path target\release\hatboo.exe -DestinationPath hatboo-x86_64-pc-windows-msvc.zip -Force
+          Get-Item hatboo-x86_64-pc-windows-msvc.zip | Select-Object Name, Length
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: hatboo-x86_64-pc-windows-msvc.zip
+          generate_release_notes: true
+          fail_on_unmatched_files: true

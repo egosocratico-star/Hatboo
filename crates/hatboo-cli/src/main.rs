@@ -38,6 +38,11 @@ fn main() -> Result<()> {
     #[cfg(windows)]
     enable_windows_vt_processing();
 
+    // Remove the previous binary left behind by an in-place self-update.
+    // Must run before any long-lived work so a locked leftover is retried next launch.
+    #[cfg(feature = "update")]
+    hatboo_cli::commands::update::cleanup_stale_backup();
+
     let handle = std::thread::Builder::new()
         .name("hatboo-cli-main".to_string())
         .stack_size(8 * 1024 * 1024)
