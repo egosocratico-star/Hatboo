@@ -10,7 +10,7 @@ version = "0.1.0"
 rust-version = "1.95.0"
 authors = ["Hatboo"]
 license = "Apache-2.0"
-repository = ""
+repository = "https://github.com/egosocratico-star/Hatboo"
 description = "Hatboo AI coding agent"
 
 [workspace.lints.clippy]
