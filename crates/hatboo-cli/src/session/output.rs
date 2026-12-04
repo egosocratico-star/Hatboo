@@ -2063,29 +2063,35 @@ mod tests {
 
     #[test]
     fn test_home_directory_conversion() {
-        // Save the current home dir
-        let original_home = env::var("HOME").ok();
+        // `etcetera::home_dir()` resolves the home directory per platform:
+        // `HOME` on Unix, the Windows profile API on Windows. Overriding `HOME`
+        // therefore has no effect on Windows, which is why this test used to
+        // fail there and had to be skipped in CI. Building the paths from the
+        // real home directory keeps it meaningful everywhere without touching
+        // environment variables that only some platforms honour.
+        let Ok(home) = etcetera::home_dir() else {
+            std::eprintln!("no home directory available; skipping");
+            return;
+        };
 
-        // Set a test home directory
-        env::set_var("HOME", "/Users/testuser");
+        let inside = home.join("documents").join("file.txt");
+        let expected = format!("~/documents{}file.txt", std::path::MAIN_SEPARATOR);
+        assert_eq!(shorten_path(&inside.to_string_lossy(), false), expected);
 
-        assert_eq!(
-            shorten_path("/Users/testuser/documents/file.txt", false),
-            "~/documents/file.txt"
+        // A path that starts similarly to home but is not inside it must not be
+        // shortened to `~`. Asserting on the prefix rather than the full string
+        // keeps this robust when the home path is long enough to hit the
+        // truncation branch.
+        let Some(home_name) = home.file_name() else {
+            return;
+        };
+        let sibling = home.with_file_name(format!("{}2", home_name.to_string_lossy()));
+        let outside = sibling.join("documents").join("file.txt");
+        let shortened = shorten_path(&outside.to_string_lossy(), false);
+        assert!(
+            !shortened.starts_with('~'),
+            "path outside home was shortened to {shortened}"
         );
-
-        // A path that starts similarly to home but isn't in home
-        assert_eq!(
-            shorten_path("/Users/testuser2/documents/file.txt", false),
-            "/Users/testuser2/documents/file.txt"
-        );
-
-        // Restore the original home dir
-        if let Some(home) = original_home {
-            env::set_var("HOME", home);
-        } else {
-            env::remove_var("HOME");
-        }
     }
 
     #[test]

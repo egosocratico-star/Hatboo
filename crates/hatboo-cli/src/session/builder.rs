@@ -621,6 +621,25 @@ async fn configure_session_prompts(
     config: &Config,
     session_config: &SessionBuilderConfig,
 ) -> anyhow::Result<()> {
+    // ODD rules ride along as a prompt extra so the agent itself scales process
+    // to the change: a question stays read-only, and only work that fails the
+    // diff test gets a feature document. Disable with HATBOO_ODD=0.
+    if let Some(odd_prompt) = crate::commands::odd::system_prompt() {
+        let mut prompt = odd_prompt.to_string();
+        if let Some(path) = crate::commands::odd::active_feature_path() {
+            // Pass the document by reference, never paraphrased: every
+            // paraphrase is a game of telephone that loses acceptance checks.
+            prompt.push_str(&format!(
+                "\n\nAn ODD feature document is active for this session: {}\n\
+                 Read it directly instead of relying on any summary of it.",
+                path.display()
+            ));
+        }
+        session_manager
+            .set_system_prompt_extra(session_id, "odd", Some(prompt))
+            .await?;
+    }
+
     if let Some(ref additional_prompt) = session_config.additional_system_prompt {
         session_manager
             .set_system_prompt_extra(session_id, "additional", Some(additional_prompt.clone()))

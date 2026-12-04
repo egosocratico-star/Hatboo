@@ -921,13 +921,28 @@ impl CliSession {
 
         let _provider = self.services.provider(&self.session_id).await?;
 
-        let prev_goose_mode = if self.ask_mode && !is_builtin_cmd {
+        let prev_goose_mode = if self.ask_mode {
+            // Ask mode is read-only, so the permission mode must be enforced for
+            // builtin commands too. `/compact`, `/status` and friends reach the
+            // agent as plain text and would otherwise keep the session's
+            // original mode, letting the agent mutate files while the user
+            // believes they are in a read-only mode.
             let current = self.get_session().await?.goose_mode;
             if current != GooseMode::SmartApprove && current != GooseMode::Approve {
-                self.services
+                if let Err(e) = self
+                    .services
                     .update_goose_mode(GooseMode::SmartApprove, &self.session_id)
-                    .await?;
-                Some(current)
+                    .await
+                {
+                    output::render_error(&format!(
+                        "Ask mode is read-only but could not enforce it: {}. \
+                         Mutating tool calls may still run without approval.",
+                        e
+                    ));
+                    None
+                } else {
+                    Some(current)
+                }
             } else {
                 None
             }

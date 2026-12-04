@@ -118,6 +118,33 @@ default = [
     "online-model-meta",
 ]
 online-model-meta = ["hatboo/online-model-meta"]
+# A deliberately small build for distribution.
+#
+# The default set pulls in a JS engine (boa), a local LLM runtime (llama.cpp +
+# candle), AWS Bedrock, bundled MCP servers with Office/PDF readers and a voice
+# stack. Those dominate the binary, and most sessions never touch them.
+#
+# Build it with:
+#   cargo build --release -p hatboo-cli --bin hatboo \
+#     --no-default-features --features lean
+#
+# Dropped here, and what you lose:
+#   local-inference  no local GGUF/Candle models
+#   code-mode        no JavaScript code mode
+#   aws-providers    no AWS Bedrock / SageMaker
+#   bundled-mcp      no built-in MCP servers
+#   live-voice       no voice input
+#   otel             no OTLP export
+#   scheduler        no scheduled jobs
+#   platform-apps    no platform app integrations
+#   chat-recall      no chat recall
+#   acp-http         no ACP over HTTP
+lean = [
+    "rustls-tls",
+    "tree-sitter",
+    "update",
+    "system-keyring",
+]
 roaming = ["dep:hatboo-roaming", "dep:qrcode", "dep:fs2", "dep:agent-client-protocol"]
 code-mode = ["hatboo/code-mode"]
 tree-sitter = ["hatboo/tree-sitter"]
