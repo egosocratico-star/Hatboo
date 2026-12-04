@@ -22,3 +22,7 @@ jobs:
         env:
           AWS_LC_SYS_PREBUILT_NASM: "1"
         run: cargo check --workspace --all-targets
+      - name: Run CLI unit tests
+        env:
+          AWS_LC_SYS_PREBUILT_NASM: "1"
+        run: cargo test -p hatboo-cli --lib -- --skip test_home_directory_conversion

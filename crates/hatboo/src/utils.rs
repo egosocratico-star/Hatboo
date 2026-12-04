@@ -116,6 +116,14 @@ pub fn split_command_args(input: &str) -> anyhow::Result<Vec<String>> {
     Ok(parts)
 }
 
+/// Returns true when the configured provider runs locally on the user's machine.
+pub fn is_local_provider(provider: &str) -> bool {
+    matches!(
+        provider.to_lowercase().as_str(),
+        "ollama" | "local-inference" | "lmstudio" | "llama-cpp" | "ramalama"
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

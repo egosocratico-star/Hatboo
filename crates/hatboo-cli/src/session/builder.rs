@@ -902,10 +902,7 @@ pub async fn try_build_session(session_config: SessionBuilderConfig) -> anyhow::
     {
         session_config.max_turns
     } else {
-        let is_local_provider = matches!(
-            effective_provider_name.to_lowercase().as_str(),
-            "ollama" | "local-inference" | "lmstudio" | "llama-cpp" | "ramalama"
-        );
+        let is_local_provider = hatboo::utils::is_local_provider(&effective_provider_name);
         let is_small_context = agent_ptr
             .model_config_for_session(&session_id)
             .await
