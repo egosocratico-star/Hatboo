@@ -99,3 +99,6 @@ gooseselftest/
 /crates/oi-kit-bindings/examples/uniffi/kotlin/build/
 
 live-in-desktop-design
+
+# Local agent workspace data
+.workbuddy-ai/

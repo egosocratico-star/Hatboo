@@ -6,7 +6,7 @@ resolver = "2"
 
 [workspace.package]
 edition = "2021"
-version = "0.1.0"
+version = "0.1.1"
 rust-version = "1.95.0"
 authors = ["Hatboo"]
 license = "Apache-2.0"
@@ -116,6 +116,10 @@ cudaforge = { git = "https://github.com/jbg/cudaforge", rev = "e7c1967340e40673d
 # full debug info and stay fully debuggable; release builds are unaffected.
 [profile.dev.package."*"]
 debug = false
+
+[profile.release]
+# Keep symbols out of shipped binaries; they are the bulk of the artifact size.
+strip = "symbols"
 
 [profile.lean]
 inherits = "release"

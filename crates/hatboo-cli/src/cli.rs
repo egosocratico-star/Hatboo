@@ -1068,6 +1068,14 @@ enum Command {
     #[cfg(feature = "update")]
     #[command(about = "Update the Hatboo CLI version")]
     Update {
+        /// Only check for updates without installing
+        #[arg(
+            long,
+            help = "Only check for updates without installing",
+            long_help = "Query the release channel and report the available version without downloading or replacing the current binary."
+        )]
+        check: bool,
+
         /// Update to canary version
         #[arg(
             short,
@@ -2928,10 +2936,11 @@ pub async fn cli() -> anyhow::Result<()> {
         Some(Command::Schedule { command }) => handle_schedule_command(command).await,
         #[cfg(feature = "update")]
         Some(Command::Update {
+            check,
             canary,
             reconfigure,
         }) => {
-            crate::commands::update::update(canary, reconfigure).await?;
+            crate::commands::update::update(check, canary, reconfigure).await?;
             Ok(())
         }
         Some(Command::Recipe { command }) => handle_recipe_subcommand(command),
