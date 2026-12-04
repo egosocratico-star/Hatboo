@@ -753,6 +753,81 @@ enum SkillsCommand {
 }
 
 #[derive(Subcommand)]
+enum OddCommand {
+    /// Show how ODD classifies a request (intent and size)
+    #[command(about = "Show how ODD classifies a request")]
+    Classify {
+        /// The request text to classify
+        request: String,
+    },
+    /// List feature documents under odd/tasks
+    #[command(about = "List feature documents under odd/tasks")]
+    List,
+    /// Create a feature document, preserving the original request as L1
+    #[command(about = "Create a feature document from a request")]
+    New {
+        /// Short name used for the filename
+        name: String,
+        /// The original request, stored verbatim as L1
+        #[arg(long)]
+        request: String,
+        /// Spec line to add; repeat for several
+        #[arg(long = "spec")]
+        specs: Vec<String>,
+        /// Task line to add; repeat for several
+        #[arg(long = "task")]
+        tasks: Vec<String>,
+        /// Overwrite an existing document
+        #[arg(long)]
+        force: bool,
+    },
+    /// Print a feature document
+    #[command(about = "Print a feature document")]
+    Show {
+        /// Document name, without the .md extension
+        name: String,
+    },
+    /// Add a spec to an existing document
+    #[command(about = "Add a spec to an existing document")]
+    Spec {
+        /// Document name, without the .md extension
+        name: String,
+        /// The spec text, stored verbatim
+        text: String,
+    },
+    /// Add a task to an existing document
+    #[command(about = "Add a task to an existing document")]
+    Task {
+        /// Document name, without the .md extension
+        name: String,
+        /// Spec ids this task implements, e.g. S1,S2
+        #[arg(long, default_value = "")]
+        specs: String,
+        /// What the task does
+        description: String,
+    },
+    /// Append an entry to the log, without rewriting L1
+    #[command(about = "Append an entry to the document log")]
+    Log {
+        /// Document name, without the .md extension
+        name: String,
+        /// The log text, stored verbatim
+        text: String,
+    },
+    /// Mark a task as done
+    #[command(about = "Mark a task as done")]
+    Done {
+        /// Document name, without the .md extension
+        name: String,
+        /// Task id, e.g. T1
+        task: String,
+        /// Commit that implemented the task
+        #[arg(long)]
+        commit: String,
+    },
+}
+
+#[derive(Subcommand)]
 enum RecipeCommand {
     /// Validate a recipe file
     #[command(about = "Validate a recipe")]
@@ -1039,6 +1114,13 @@ enum Command {
         command: SkillsCommand,
     },
 
+    /// Organic-Driven Development protocol
+    #[command(about = "Organic-Driven Development protocol")]
+    Odd {
+        #[command(subcommand)]
+        command: OddCommand,
+    },
+
     /// Manage plugins
     #[command(about = "Manage plugins")]
     Plugin {
@@ -1075,19 +1157,6 @@ enum Command {
             long_help = "Query the release channel and report the available version without downloading or replacing the current binary."
         )]
         check: bool,
-
-        /// Update to canary version
-        #[arg(
-            short,
-            long,
-            help = "Update to canary version",
-            long_help = "Update to the latest canary version of the Hatboo CLI, otherwise updates to the latest stable version."
-        )]
-        canary: bool,
-
-        /// Enforce to re-configure Hatboo during update
-        #[arg(short, long, help = "Enforce to re-configure Hatboo during update")]
-        reconfigure: bool,
     },
 
     /// Terminal-integrated session (one session per terminal)
@@ -1345,6 +1414,7 @@ fn get_command_name(command: &Option<Command>) -> &'static str {
         Some(Command::Update { .. }) => "update",
         Some(Command::Recipe { .. }) => "recipe",
         Some(Command::Skills { .. }) => "skills",
+        Some(Command::Odd { .. }) => "odd",
         Some(Command::Plugin { .. }) => "plugin",
         Some(Command::Term { .. }) => "term",
         #[cfg(feature = "local-inference")]
@@ -2440,6 +2510,155 @@ async fn handle_skills_subcommand(command: SkillsCommand) -> Result<()> {
     }
 }
 
+async fn handle_odd_subcommand(command: OddCommand) -> Result<()> {
+    use crate::commands::odd;
+
+    match command {
+        OddCommand::Classify { request } => {
+            let c = odd::classify(&request);
+            println!("{}", console::style("ODD classification").bold());
+            println!(
+                "  intent: {} ({})",
+                console::style(c.intent.label()).cyan(),
+                if c.intent.authorizes_edits() {
+                    "authorizes editing"
+                } else {
+                    "read-only"
+                }
+            );
+            println!("  size:   {}", console::style(c.size.label()).cyan());
+            println!(
+                "  document: {}",
+                if c.needs_feature_doc() {
+                    console::style("required before editing").yellow()
+                } else {
+                    console::style("not needed, run inline").green()
+                }
+            );
+            println!("\n{}", console::style("Reasons").bold());
+            for reason in &c.reasons {
+                println!("  - {reason}");
+            }
+            Ok(())
+        }
+        OddCommand::List => {
+            let docs = odd::list_docs()?;
+            if docs.is_empty() {
+                let dir = odd::tasks_dir()?;
+                println!("No feature documents in {}", dir.display());
+                return Ok(());
+            }
+            for (slug, doc) in docs {
+                let pending = doc.pending_tasks();
+                let status = if doc.tasks.is_empty() {
+                    "no tasks".to_string()
+                } else if pending == 0 {
+                    "all tasks done".to_string()
+                } else {
+                    format!("{pending}/{} pending", doc.tasks.len())
+                };
+                println!(
+                    "  {}  {}  {}",
+                    console::style(&slug).cyan(),
+                    doc.title,
+                    console::style(status).dim()
+                );
+            }
+            Ok(())
+        }
+        OddCommand::New {
+            name,
+            request,
+            specs,
+            tasks,
+            force,
+        } => {
+            let slug = odd::slugify(&name);
+            let path = odd::doc_path(&slug)?;
+            if path.exists() && !force {
+                anyhow::bail!(
+                    "{} already exists; pass --force to overwrite",
+                    path.display()
+                );
+            }
+
+            let mut doc = odd::FeatureDoc::from_request(&request);
+            for spec in &specs {
+                doc.add_spec(spec);
+            }
+            for task in &tasks {
+                // A task given on the command line has no explicit spec link,
+                // so link it to every spec present rather than to none. The ids
+                // are cloned first: holding borrows of `doc.specs` across
+                // `add_task(&mut doc, ...)` would not compile.
+                let owned: Vec<String> = doc.specs.iter().map(|s| s.id.clone()).collect();
+                let all: Vec<&str> = owned.iter().map(|s| s.as_str()).collect();
+                doc.add_task(&all, task);
+            }
+
+            let path = odd::save_doc(&slug, &doc)?;
+            println!("Created {}", console::style(path.display()).cyan());
+            println!("  {} spec(s), {} task(s)", doc.specs.len(), doc.tasks.len());
+            Ok(())
+        }
+        OddCommand::Show { name } => {
+            let slug = odd::slugify(&name);
+            let doc = odd::load_doc(&slug)?;
+            print!("{}", doc.render());
+            Ok(())
+        }
+        OddCommand::Spec { name, text } => {
+            let slug = odd::slugify(&name);
+            let mut doc = odd::load_doc(&slug)?;
+            let id = doc.add_spec(&text);
+            let path = odd::save_doc(&slug, &doc)?;
+            println!("Added {id} to {}", path.display());
+            Ok(())
+        }
+        OddCommand::Task {
+            name,
+            specs,
+            description,
+        } => {
+            let slug = odd::slugify(&name);
+            let mut doc = odd::load_doc(&slug)?;
+            let spec_ids: Vec<String> = specs
+                .split(',')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect();
+
+            // Reject unknown spec ids instead of silently writing a dangling link.
+            for id in &spec_ids {
+                if !doc.specs.iter().any(|s| &s.id == id) {
+                    anyhow::bail!("document has no spec '{id}'");
+                }
+            }
+            let refs: Vec<&str> = spec_ids.iter().map(|s| s.as_str()).collect();
+            let id = doc.add_task(&refs, &description);
+            let path = odd::save_doc(&slug, &doc)?;
+            println!("Added {id} to {}", path.display());
+            Ok(())
+        }
+        OddCommand::Log { name, text } => {
+            let slug = odd::slugify(&name);
+            let mut doc = odd::load_doc(&slug)?;
+            let id = doc.add_log(&text);
+            let path = odd::save_doc(&slug, &doc)?;
+            println!("Appended {id} to {}", path.display());
+            Ok(())
+        }
+        OddCommand::Done { name, task, commit } => {
+            let slug = odd::slugify(&name);
+            let mut doc = odd::load_doc(&slug)?;
+            doc.complete_task(&task, &commit)?;
+            let path = odd::save_doc(&slug, &doc)?;
+            println!("Marked {task} done in {}", path.display());
+            Ok(())
+        }
+    }
+}
+
 async fn handle_term_subcommand(command: TermCommand) -> Result<()> {
     match command {
         TermCommand::Init {
@@ -2935,16 +3154,13 @@ pub async fn cli() -> anyhow::Result<()> {
         #[cfg(feature = "scheduler")]
         Some(Command::Schedule { command }) => handle_schedule_command(command).await,
         #[cfg(feature = "update")]
-        Some(Command::Update {
-            check,
-            canary,
-            reconfigure,
-        }) => {
-            crate::commands::update::update(check, canary, reconfigure).await?;
+        Some(Command::Update { check }) => {
+            crate::commands::update::update(check).await?;
             Ok(())
         }
         Some(Command::Recipe { command }) => handle_recipe_subcommand(command),
         Some(Command::Skills { command }) => handle_skills_subcommand(command).await,
+        Some(Command::Odd { command }) => handle_odd_subcommand(command).await,
         Some(Command::Plugin { command }) => handle_plugin_subcommand(command).await,
         Some(Command::Term { command }) => handle_term_subcommand(command).await,
         #[cfg(feature = "local-inference")]
@@ -3104,6 +3320,73 @@ mod tests {
                 command: SkillsCommand::List,
             }) => {}
             _ => panic!("expected skills list command"),
+        }
+    }
+
+    #[test]
+    fn odd_command_accepts_classify_subcommand() {
+        let cli = Cli::try_parse_from(["goose", "odd", "classify", "añade un botón"])
+            .expect("parse failed");
+
+        match cli.command {
+            Some(Command::Odd {
+                command: OddCommand::Classify { request },
+            }) => assert_eq!(request, "añade un botón"),
+            _ => panic!("expected odd classify command"),
+        }
+    }
+
+    #[test]
+    fn odd_new_collects_repeated_spec_and_task_flags() {
+        let cli = Cli::try_parse_from([
+            "goose",
+            "odd",
+            "new",
+            "exportar-csv",
+            "--request",
+            "Añade exportar a CSV",
+            "--spec",
+            "El botón dice \"Exportar CSV\"",
+            "--spec",
+            "Deshabilitado si no hay tareas",
+            "--task",
+            "endpoint GET /tasks/export",
+        ])
+        .expect("parse failed");
+
+        match cli.command {
+            Some(Command::Odd {
+                command:
+                    OddCommand::New {
+                        name,
+                        request,
+                        specs,
+                        tasks,
+                        force,
+                    },
+            }) => {
+                assert_eq!(name, "exportar-csv");
+                assert_eq!(request, "Añade exportar a CSV");
+                assert_eq!(specs.len(), 2);
+                assert_eq!(tasks.len(), 1);
+                assert!(!force);
+            }
+            _ => panic!("expected odd new command"),
+        }
+    }
+
+    #[test]
+    fn odd_done_requires_commit() {
+        assert!(Cli::try_parse_from(["goose", "odd", "done", "doc", "T1"]).is_err());
+
+        let cli = Cli::try_parse_from(["goose", "odd", "done", "doc", "T1", "--commit", "a1b2c3d"])
+            .expect("parse failed");
+
+        match cli.command {
+            Some(Command::Odd {
+                command: OddCommand::Done { commit, .. },
+            }) => assert_eq!(commit, "a1b2c3d"),
+            _ => panic!("expected odd done command"),
         }
     }
 

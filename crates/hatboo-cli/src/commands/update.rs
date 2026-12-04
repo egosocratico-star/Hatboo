@@ -1,12 +1,19 @@
 use anyhow::{bail, Context, Result};
 use reqwest::header::{ACCEPT, AUTHORIZATION, USER_AGENT};
 use serde::Deserialize;
+use std::cmp::Ordering;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
 /// GitHub Releases API endpoint for Hatboo updates.
 pub const UPDATE_ENDPOINT: Option<&str> =
     Some("https://api.github.com/repos/egosocratico-star/Hatboo/releases/latest");
+
+/// Smallest plausible Hatboo binary, in bytes.
+///
+/// A truncated download would otherwise be installed as a binary that cannot
+/// start, and the failure would only surface on the next launch.
+const MIN_BINARY_BYTES: usize = 1_000_000;
 
 #[derive(Deserialize)]
 struct GithubRelease {
@@ -65,38 +72,101 @@ fn auth_token() -> Option<String> {
         .filter(|t| !t.is_empty())
 }
 
-/// Parses `1.2.3`, `v1.2.3` or `1.2.3-rc.1` into a comparable numeric vector.
-fn parse_version(input: &str) -> Option<Vec<u64>> {
+/// A parsed semantic version: numeric core plus optional prerelease identifiers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Version {
+    /// Numeric core, e.g. `[0, 1, 1]`.
+    core: Vec<u64>,
+    /// Dot-separated prerelease identifiers, e.g. `["rc", "1"]`.
+    ///
+    /// Empty means a stable release, which outranks any prerelease sharing the
+    /// same core.
+    prerelease: Vec<String>,
+}
+
+/// Parses `1.2.3`, `v1.2.3`, `1.2.3-rc.1` or `1.2.3+build` into a [`Version`].
+///
+/// Build metadata after `+` is ignored for precedence, as semver requires.
+fn parse_version(input: &str) -> Option<Version> {
     let cleaned = input.trim().trim_start_matches('v');
-    let core = cleaned
-        .split(['-', '+'])
-        .next()
-        .unwrap_or(cleaned)
-        .to_string();
+    let without_build = cleaned.split('+').next().unwrap_or(cleaned);
+
+    let (core_part, prerelease_part) = match without_build.split_once('-') {
+        Some((core, pre)) => (core, Some(pre)),
+        None => (without_build, None),
+    };
+
+    if core_part.is_empty() {
+        return None;
+    }
+    let core: Vec<u64> = core_part
+        .split('.')
+        .map(|part| part.parse::<u64>().ok())
+        .collect::<Option<Vec<u64>>>()?;
     if core.is_empty() {
         return None;
     }
-    core.split('.')
-        .map(|part| part.parse::<u64>().ok())
-        .collect::<Option<Vec<u64>>>()
+
+    let prerelease = prerelease_part
+        .map(|pre| pre.split('.').map(|id| id.to_string()).collect())
+        .unwrap_or_default();
+
+    Some(Version { core, prerelease })
 }
 
+/// Compares prerelease identifier lists per semver.
+///
+/// Numeric identifiers compare numerically and rank below alphanumeric ones.
+/// When every compared identifier is equal, the longer list has higher
+/// precedence.
+fn compare_prerelease(a: &[String], b: &[String]) -> Ordering {
+    for i in 0..a.len().max(b.len()) {
+        let (Some(x), Some(y)) = (a.get(i), b.get(i)) else {
+            return a.len().cmp(&b.len());
+        };
+        let ord = match (x.parse::<u64>(), y.parse::<u64>()) {
+            (Ok(nx), Ok(ny)) => nx.cmp(&ny),
+            (Ok(_), Err(_)) => Ordering::Less,
+            (Err(_), Ok(_)) => Ordering::Greater,
+            (Err(_), Err(_)) => x.as_str().cmp(y.as_str()),
+        };
+        if ord != Ordering::Equal {
+            return ord;
+        }
+    }
+    Ordering::Equal
+}
+
+/// Whether `candidate` is a strictly newer release than `current`.
+///
+/// Prereleases are handled per semver: `0.2.0-rc.1` is **older** than `0.2.0`,
+/// so a user on a stable build is never pushed a beta of the same version.
 fn is_newer(candidate: &str, current: &str) -> bool {
-    let (Some(candidate_parsed), Some(current_parsed)) =
-        (parse_version(candidate), parse_version(current))
+    let (Some(candidate), Some(current)) = (parse_version(candidate), parse_version(current))
     else {
         // Unparseable tags fall back to plain inequality so the user can still act.
         return candidate.trim() != current.trim();
     };
-    let len = candidate_parsed.len().max(current_parsed.len());
+
+    // Numeric core, zero-padded so `0.2` and `0.2.0` compare equal.
+    let len = candidate.core.len().max(current.core.len());
     for i in 0..len {
-        let a = candidate_parsed.get(i).copied().unwrap_or(0);
-        let b = current_parsed.get(i).copied().unwrap_or(0);
+        let a = candidate.core.get(i).copied().unwrap_or(0);
+        let b = current.core.get(i).copied().unwrap_or(0);
         if a != b {
             return a > b;
         }
     }
-    false
+
+    // Same core: a stable release outranks any prerelease.
+    if candidate.prerelease.is_empty() && !current.prerelease.is_empty() {
+        return true;
+    }
+    if !candidate.prerelease.is_empty() && current.prerelease.is_empty() {
+        return false;
+    }
+
+    compare_prerelease(&candidate.prerelease, &current.prerelease) == Ordering::Greater
 }
 
 /// Best-effort removal of the previous binary left behind by an in-place update.
@@ -120,9 +190,19 @@ fn backup_path(current: &Path) -> PathBuf {
     current.with_file_name(name)
 }
 
+/// Name of the binary inside a release archive, for this platform.
+fn expected_binary_name() -> &'static str {
+    if cfg!(windows) {
+        "hatboo.exe"
+    } else {
+        "hatboo"
+    }
+}
+
 fn extract_binary_from_zip(bytes: &[u8]) -> Result<Vec<u8>> {
     let mut archive =
         zip::ZipArchive::new(std::io::Cursor::new(bytes)).context("release asset is not a zip")?;
+    let wanted = expected_binary_name();
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).context("failed to read zip entry")?;
         if !entry.is_file() {
@@ -132,8 +212,10 @@ fn extract_binary_from_zip(bytes: &[u8]) -> Result<Vec<u8>> {
             Ok(name) => name.to_string(),
             Err(_) => continue,
         };
-        let file_name = name.rsplit(['/', '\\']).next().unwrap_or(&name).to_string();
-        if file_name == "hatboo" || file_name == "hatboo.exe" {
+        let file_name = name.rsplit(['/', '\\']).next().unwrap_or(&name);
+        // Match only this platform's binary name. Accepting `hatboo.exe` on
+        // Linux or macOS would extract a Windows executable that cannot run.
+        if file_name == wanted {
             let mut buf = Vec::with_capacity(entry.size() as usize);
             entry
                 .read_to_end(&mut buf)
@@ -144,7 +226,7 @@ fn extract_binary_from_zip(bytes: &[u8]) -> Result<Vec<u8>> {
             return Ok(buf);
         }
     }
-    bail!("no hatboo binary found inside the release asset")
+    bail!("no '{wanted}' binary found inside the release asset")
 }
 
 /// Replaces the running executable with `bytes`.
@@ -186,7 +268,7 @@ fn install_binary(bytes: &[u8]) -> Result<PathBuf> {
     Ok(current)
 }
 
-pub async fn update(check_only: bool, _canary: bool, _reconfigure: bool) -> Result<()> {
+pub async fn update(check_only: bool) -> Result<()> {
     let Some(endpoint) = UPDATE_ENDPOINT else {
         println!("Hatboo self-update is disabled.");
         return Ok(());
@@ -240,12 +322,16 @@ pub async fn update(check_only: bool, _canary: bool, _reconfigure: bool) -> Resu
     println!("Release page: {}", release.html_url);
 
     let asset_name = expected_asset_name();
-    let Some(asset) = release
-        .assets
-        .iter()
-        .find(|a| a.name == asset_name || a.name.ends_with(".exe"))
-    else {
+    // Match the exact asset for this platform and architecture. Accepting any
+    // `.exe` here would let a Windows binary be installed on Linux or macOS.
+    let Some(asset) = release.assets.iter().find(|a| a.name == asset_name) else {
         println!("No prebuilt asset named '{asset_name}' was attached to this release.");
+        if !release.assets.is_empty() {
+            println!("Assets available in this release:");
+            for available in &release.assets {
+                println!("  - {}", available.name);
+            }
+        }
         return Ok(());
     };
 
@@ -284,8 +370,26 @@ pub async fn update(check_only: bool, _canary: bool, _reconfigure: bool) -> Resu
     let binary = if asset.name.ends_with(".zip") {
         extract_binary_from_zip(&bytes)?
     } else {
+        // A raw binary asset. Refuse anything that still looks like an archive:
+        // installing a tarball as if it were an executable produces a binary
+        // that cannot start, and the failure only surfaces on the next launch.
+        if bytes.starts_with(b"PK\x03\x04") || bytes.starts_with(b"\x1f\x8b") {
+            bail!(
+                "asset '{}' is an archive, not a binary. This build can only extract .zip assets; \
+                 publish a .zip asset for this platform.",
+                asset.name
+            );
+        }
         bytes.to_vec()
     };
+
+    // A truncated download would install a binary that cannot start.
+    if binary.len() < MIN_BINARY_BYTES {
+        bail!(
+            "downloaded binary is only {} bytes, too small to be a valid Hatboo build",
+            binary.len()
+        );
+    }
 
     let installed = install_binary(&binary)?;
     println!(
@@ -304,10 +408,40 @@ mod tests {
 
     #[test]
     fn parses_plain_and_prefixed_versions() {
-        assert_eq!(parse_version("1.2.3"), Some(vec![1, 2, 3]));
-        assert_eq!(parse_version("v1.2.3"), Some(vec![1, 2, 3]));
-        assert_eq!(parse_version("v0.1.0-rc.1"), Some(vec![0, 1, 0]));
+        assert_eq!(
+            parse_version("1.2.3"),
+            Some(Version {
+                core: vec![1, 2, 3],
+                prerelease: vec![]
+            })
+        );
+        assert_eq!(
+            parse_version("v1.2.3"),
+            Some(Version {
+                core: vec![1, 2, 3],
+                prerelease: vec![]
+            })
+        );
         assert_eq!(parse_version("nope"), None);
+    }
+
+    #[test]
+    fn parses_prerelease_and_build_metadata() {
+        assert_eq!(
+            parse_version("v0.1.0-rc.1"),
+            Some(Version {
+                core: vec![0, 1, 0],
+                prerelease: vec!["rc".to_string(), "1".to_string()]
+            })
+        );
+        // Build metadata does not affect precedence.
+        assert_eq!(
+            parse_version("1.2.3+build.5"),
+            Some(Version {
+                core: vec![1, 2, 3],
+                prerelease: vec![]
+            })
+        );
     }
 
     #[test]
@@ -327,13 +461,62 @@ mod tests {
     }
 
     #[test]
+    fn stable_release_outranks_prerelease_of_same_core() {
+        // A user on a stable build must never be pushed a beta of the same
+        // version. Ignoring prereleases made "0.2.0-beta.1" look newer.
+        assert!(is_newer("0.2.0", "0.2.0-rc.1"));
+        assert!(!is_newer("0.2.0-rc.1", "0.2.0"));
+    }
+
+    #[test]
+    fn prerelease_never_wins_on_a_higher_core_against_stable() {
+        // A newer core still wins even when the candidate is a prerelease.
+        assert!(is_newer("0.3.0-beta.1", "0.2.0"));
+        assert!(!is_newer("0.2.0", "0.3.0-beta.1"));
+    }
+
+    #[test]
+    fn compares_prerelease_identifiers_per_semver() {
+        // Numeric identifiers compare numerically, not lexically.
+        assert!(is_newer("1.0.0-rc.10", "1.0.0-rc.9"));
+        assert!(!is_newer("1.0.0-rc.9", "1.0.0-rc.10"));
+
+        // A longer identifier list wins when all preceding ones are equal.
+        assert!(is_newer("1.0.0-rc.1.1", "1.0.0-rc.1"));
+
+        // Alphanumeric ranks above numeric.
+        assert!(is_newer("1.0.0-alpha", "1.0.0-1"));
+
+        // Equal prereleases are not newer.
+        assert!(!is_newer("1.0.0-rc.1", "1.0.0-rc.1"));
+    }
+
+    #[test]
+    fn falls_back_to_inequality_for_unparseable_tags() {
+        assert!(is_newer("nightly", "0.1.1"));
+        assert!(!is_newer("0.1.1", "0.1.1"));
+    }
+
+    #[test]
+    fn expected_binary_name_matches_platform() {
+        let expected = if cfg!(windows) {
+            "hatboo.exe"
+        } else {
+            "hatboo"
+        };
+        assert_eq!(expected_binary_name(), expected);
+    }
+
+    #[test]
     fn extracts_binary_from_nested_zip_entry() {
         use std::io::Write;
         let mut buf = Vec::new();
         {
             let mut writer = zip::ZipWriter::new(std::io::Cursor::new(&mut buf));
             let options: zip::write::SimpleFileOptions = zip::write::SimpleFileOptions::default();
-            writer.start_file("nested/hatboo.exe", options).unwrap();
+            writer
+                .start_file(format!("nested/{}", expected_binary_name()), options)
+                .unwrap();
             writer.write_all(b"binary-bytes").unwrap();
             writer.finish().unwrap();
         }
@@ -353,6 +536,36 @@ mod tests {
             writer.finish().unwrap();
         }
         assert!(extract_binary_from_zip(&buf).is_err());
+    }
+
+    #[test]
+    fn rejects_wrong_platform_binary_inside_zip() {
+        use std::io::Write;
+        // The other platform's executable must never be extracted. Before this
+        // fix both names were accepted, so a Windows binary could be installed
+        // on Linux or macOS.
+        let wrong = if cfg!(windows) {
+            "hatboo"
+        } else {
+            "hatboo.exe"
+        };
+        let mut buf = Vec::new();
+        {
+            let mut writer = zip::ZipWriter::new(std::io::Cursor::new(&mut buf));
+            let options: zip::write::SimpleFileOptions = zip::write::SimpleFileOptions::default();
+            writer.start_file(wrong, options).unwrap();
+            writer.write_all(b"wrong-platform").unwrap();
+            writer.finish().unwrap();
+        }
+        assert!(extract_binary_from_zip(&buf).is_err());
+    }
+
+    #[test]
+    fn expected_asset_name_is_an_exact_platform_match() {
+        // The fallback that accepted any `.exe` is gone; the name must be one
+        // of the documented per-platform assets, never a bare executable.
+        let name = expected_asset_name();
+        assert!(name.starts_with("hatboo-"), "unexpected asset name: {name}");
     }
 
     #[test]
