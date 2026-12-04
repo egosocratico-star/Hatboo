@@ -896,12 +896,35 @@ pub async fn try_build_session(session_config: SessionBuilderConfig) -> anyhow::
             process::exit(1);
         });
 
+    let effective_max_turns = if session_config.max_turns.is_some()
+        || config.get_param::<u32>("GOOSE_MAX_TURNS").is_ok()
+        || config.get_param::<u32>("HATBOO_MAX_TURNS").is_ok()
+    {
+        session_config.max_turns
+    } else {
+        let is_local_provider = matches!(
+            effective_provider_name.to_lowercase().as_str(),
+            "ollama" | "local-inference" | "lmstudio" | "llama-cpp" | "ramalama"
+        );
+        let is_small_context = agent_ptr
+            .model_config_for_session(&session_id)
+            .await
+            .ok()
+            .and_then(|mc| mc.context_limit)
+            .is_some_and(|limit| limit <= 32_768);
+        if is_local_provider || is_small_context {
+            Some(25)
+        } else {
+            None
+        }
+    };
+
     let session = CliSession::new(
         agent_ptr,
         session_id.clone(),
         debug_mode,
         session_config.scheduled_job_id.clone(),
-        session_config.max_turns,
+        effective_max_turns,
         edit_mode,
         session_config.output_format.clone(),
         session_config.stats,

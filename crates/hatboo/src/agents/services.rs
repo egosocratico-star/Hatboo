@@ -779,8 +779,12 @@ impl StateMachineServices {
             session_manager,
         )));
 
-        // Add repetition inspector (lower priority - basic repetition checking)
-        tool_inspection_manager.add_inspector(Box::new(RepetitionInspector::new(None)));
+        // Add repetition inspector (lower priority - stops stuck identical tool loops)
+        let max_repetitions = crate::config::Config::global()
+            .get_param::<u32>("HATBOO_MAX_TOOL_REPETITIONS")
+            .ok()
+            .or(Some(3));
+        tool_inspection_manager.add_inspector(Box::new(RepetitionInspector::new(max_repetitions)));
 
         tool_inspection_manager
     }
