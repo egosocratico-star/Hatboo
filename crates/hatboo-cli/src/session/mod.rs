@@ -288,6 +288,7 @@ pub struct CompletionCache {
     pub current_session_provider: String,
     pub last_updated: Instant,
     pub hint_status: HintStatus,
+    pub cli_mode: &'static str,
 }
 
 impl CompletionCache {
@@ -300,6 +301,7 @@ impl CompletionCache {
             current_session_provider: String::new(),
             last_updated: Instant::now(),
             hint_status: HintStatus::Default,
+            cli_mode: "agent",
         }
     }
 }
@@ -760,8 +762,14 @@ impl CliSession {
                     self.plan_mode = !self.plan_mode;
                     if self.plan_mode {
                         self.ask_mode = false;
+                        if let Ok(mut cache) = self.completion_cache.write() {
+                            cache.cli_mode = "plan";
+                        }
                         println!("  {}", console::style("└ Enabled planning mode.").dim());
                     } else {
+                        if let Ok(mut cache) = self.completion_cache.write() {
+                            cache.cli_mode = "agent";
+                        }
                         println!("  {}", console::style("└ Disabled planning mode.").dim());
                     }
                 }
@@ -781,11 +789,17 @@ impl CliSession {
                     self.ask_mode = !self.ask_mode;
                     if self.ask_mode {
                         self.plan_mode = false;
+                        if let Ok(mut cache) = self.completion_cache.write() {
+                            cache.cli_mode = "ask";
+                        }
                         println!(
                             "  {}",
                             console::style("└ Enabled ask/chat mode (read-only).").dim()
                         );
                     } else {
+                        if let Ok(mut cache) = self.completion_cache.write() {
+                            cache.cli_mode = "agent";
+                        }
                         println!("  {}", console::style("└ Disabled ask/chat mode.").dim());
                     }
                 }

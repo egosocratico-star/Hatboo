@@ -365,7 +365,16 @@ pub(super) fn read_paste_aware_input(
     editor: &mut Editor<GooseCompleter, rustyline::history::DefaultHistory>,
     paste_state: Arc<std::sync::RwLock<PasteState>>,
 ) -> rustyline::Result<String> {
-    let input = editor.readline("> ")?;
+    let prompt = editor
+        .helper()
+        .and_then(|h| h.completion_cache.read().ok())
+        .map(|cache| match cache.cli_mode {
+            "ask" => "[ask] > ",
+            "plan" => "[plan] > ",
+            _ => "> ",
+        })
+        .unwrap_or("> ");
+    let input = editor.readline(prompt)?;
     let expanded = paste_state
         .read()
         .ok()

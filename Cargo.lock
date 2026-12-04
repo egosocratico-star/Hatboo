@@ -4137,7 +4137,7 @@ dependencies = [
 
 [[package]]
 name = "hatboo"
-version = "1.61.0"
+version = "0.1.0"
 dependencies = [
  "agent-client-protocol",
  "agent-client-protocol-http",
@@ -4272,7 +4272,7 @@ dependencies = [
 
 [[package]]
 name = "hatboo-acp-macros"
-version = "1.61.0"
+version = "0.1.0"
 dependencies = [
  "quote",
  "syn 3.0.10",
@@ -4293,7 +4293,7 @@ dependencies = [
 
 [[package]]
 name = "hatboo-cli"
-version = "1.61.0"
+version = "0.1.0"
 dependencies = [
  "agent-client-protocol",
  "anstream",
@@ -4358,7 +4358,7 @@ dependencies = [
 
 [[package]]
 name = "hatboo-mcp"
-version = "1.61.0"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -4386,7 +4386,7 @@ dependencies = [
 
 [[package]]
 name = "hatboo-roaming"
-version = "1.61.0"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -4406,7 +4406,7 @@ dependencies = [
 
 [[package]]
 name = "hatboo-test"
-version = "1.61.0"
+version = "0.1.0"
 dependencies = [
  "clap",
  "serde_json",
@@ -4414,7 +4414,7 @@ dependencies = [
 
 [[package]]
 name = "hatboo-test-support"
-version = "1.61.0"
+version = "0.1.0"
 dependencies = [
  "axum",
  "env-lock",
