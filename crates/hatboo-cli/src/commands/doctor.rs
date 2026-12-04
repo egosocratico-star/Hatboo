@@ -50,10 +50,7 @@ fn print_privacy_audit() -> Result<()> {
     let model = config
         .get_goose_model()
         .unwrap_or_else(|_| "<not configured>".to_string());
-    let is_local_provider = matches!(
-        provider.to_lowercase().as_str(),
-        "ollama" | "local-inference" | "lmstudio" | "llama-cpp" | "ramalama"
-    );
+    let is_local_provider = hatboo::utils::is_local_provider(&provider);
 
     println!("  Telemetry:    {telemetry_status}");
     println!("  Auto-Update:  {update_status}");

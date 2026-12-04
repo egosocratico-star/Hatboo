@@ -890,9 +890,16 @@ impl CliSession {
         editor: &mut rustyline::Editor<GooseCompleter, rustyline::history::DefaultHistory>,
     ) -> Result<()> {
         history.save(editor);
-        let is_slash_cmd = content.trim_start().starts_with('/');
-        let is_status_cmd = content.trim() == "/status";
-        let outbound = if is_slash_cmd {
+        let trimmed = content.trim();
+        let is_builtin_cmd = trimmed.starts_with('/')
+            && hatboo::agents::execute_commands::list_commands()
+                .iter()
+                .any(|cmd| {
+                    let prefix = format!("/{}", cmd.name);
+                    trimmed == prefix || trimmed.starts_with(&format!("{prefix} "))
+                });
+        let is_status_cmd = trimmed == "/status" || trimmed.starts_with("/status ");
+        let outbound = if is_builtin_cmd {
             content.to_string()
         } else if self.ask_mode {
             format!(
@@ -914,13 +921,12 @@ impl CliSession {
 
         let _provider = self.services.provider(&self.session_id).await?;
 
-        let prev_goose_mode = if self.ask_mode && !is_slash_cmd {
-            let current = Config::global().get_goose_mode().unwrap_or_default();
-            if current != GooseMode::Approve {
-                let _ = self
-                    .services
-                    .update_goose_mode(GooseMode::Approve, &self.session_id)
-                    .await;
+        let prev_goose_mode = if self.ask_mode && !is_builtin_cmd {
+            let current = self.get_session().await?.goose_mode;
+            if current != GooseMode::SmartApprove && current != GooseMode::Approve {
+                self.services
+                    .update_goose_mode(GooseMode::SmartApprove, &self.session_id)
+                    .await?;
                 Some(current)
             } else {
                 None
@@ -939,10 +945,16 @@ impl CliSession {
         output::hide_thinking();
 
         if let Some(prev_mode) = prev_goose_mode {
-            let _ = self
+            if let Err(e) = self
                 .services
                 .update_goose_mode(prev_mode, &self.session_id)
-                .await;
+                .await
+            {
+                output::render_error(&format!(
+                    "Failed to restore previous session mode '{}': {}",
+                    prev_mode, e
+                ));
+            }
         }
         response_res?;
 
