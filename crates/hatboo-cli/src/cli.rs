@@ -835,7 +835,13 @@ enum Command {
     },
 
     #[command(about = "Check that your Hatboo setup is working")]
-    Doctor {},
+    Doctor {
+        #[arg(
+            long,
+            help = "Audit telemetry, update endpoints, and external network targets"
+        )]
+        privacy: bool,
+    },
 
     /// Manage system prompts and behaviors
     #[cfg(feature = "bundled-mcp")]
@@ -1313,7 +1319,7 @@ pub struct InputConfig {
 fn get_command_name(command: &Option<Command>) -> &'static str {
     match command {
         Some(Command::Configure {}) => "configure",
-        Some(Command::Doctor {}) => "doctor",
+        Some(Command::Doctor { .. }) => "doctor",
         Some(Command::Info { .. }) => "info",
         #[cfg(feature = "bundled-mcp")]
         Some(Command::Mcp { .. }) => "mcp",
@@ -2828,7 +2834,7 @@ pub async fn cli() -> anyhow::Result<()> {
             Ok(())
         }
         Some(Command::Configure {}) => handle_configure().await,
-        Some(Command::Doctor {}) => crate::commands::doctor::handle_doctor().await,
+        Some(Command::Doctor { privacy }) => crate::commands::doctor::handle_doctor(privacy).await,
         Some(Command::Info { verbose, check }) => handle_info(verbose, check).await,
         #[cfg(feature = "bundled-mcp")]
         Some(Command::Mcp { server }) => handle_mcp_command(server).await,
