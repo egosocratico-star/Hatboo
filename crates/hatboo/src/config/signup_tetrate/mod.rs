@@ -88,7 +88,7 @@ impl PkceAuthFlow {
         let response = client
             .post(TETRATE_TOKEN_URL)
             .header("X-Title", "hatboo")
-            .header("Referer", "https://hatboo.local")
+            .header("Referer", "https://egosocratico-star.github.io/Hatboo/")
             .json(&request_body)
             .send()
             .await?;

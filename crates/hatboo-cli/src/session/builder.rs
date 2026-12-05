@@ -672,7 +672,7 @@ pub async fn build_session(session_config: SessionBuilderConfig) -> CliSession {
                 "Error {}.\n\
                 Please check your system keychain and run 'hatboo configure' again.\n\
                 If your system is unable to use the keyring, please try setting secret key(s) via environment variables.\n\
-                For more info, see: https://hatboo.local/docs/troubleshooting/#keychainkeyring-errors",
+                For more info, see: https://egosocratico-star.github.io/Hatboo/troubleshooting.html",
                 error
             ));
             process::exit(1);

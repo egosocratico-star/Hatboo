@@ -54,7 +54,10 @@ impl TetrateProvider {
         let auth = AuthMethod::BearerToken(api_key);
         let api_client = ApiClient::new_with_tls(host, auth, tls_config)?
             .with_request_builder(crate::session_context::session_id_request_builder())
-            .with_header("HTTP-Referer", "https://hatboo.local")?
+            .with_header(
+                "HTTP-Referer",
+                "https://egosocratico-star.github.io/Hatboo/",
+            )?
             .with_header("X-Title", "hatboo")?;
 
         Ok(Self {
