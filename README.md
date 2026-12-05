@@ -127,8 +127,9 @@ injection, or `HATBOO_ODD_DIR` to change the document directory.
 
 ## Development
 
-The workspace layout and how one turn flows through the crates are described in
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+The documentation site lives in [`docs/`](docs/README.md) (mdBook: architecture, configuration
+and ACP compatibility). The workspace layout and how one turn flows through the crates are
+described in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ```powershell
 cargo fmt --all -- --check

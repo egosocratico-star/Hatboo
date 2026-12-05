@@ -44,6 +44,20 @@ jobs:
           AWS_LC_SYS_PREBUILT_NASM: "1"
         run: cargo test -p hatboo-mcp --lib
 
+  msrv:
+    name: MSRV (1.95)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.95.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: msrv
+      - name: Check the CLI with the declared MSRV
+        env:
+          AWS_LC_SYS_PREBUILT_NASM: "1"
+        run: cargo check -p hatboo-cli --no-default-features --features lean --locked
+
   cross-platform:
     name: Check on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}

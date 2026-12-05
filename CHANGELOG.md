@@ -13,7 +13,17 @@
 - Roaming connection cards are emitted as `hatboo+roam://`; cards saved with the old
   `goose+roam://` scheme still decode.
 
+### Security
+
+- `hatboo update` verifies the published SHA-256 checksum of the downloaded asset before
+  installing it (and warns when a release has no sidecar).
+
 ### Infrastructure
+
+- Every workspace crate is aligned on 0.2.1; the product crates are marked `publish = false`.
+- `deny.toml` now covers licenses, bans and sources, and CI runs the full `cargo deny check`.
+- Added `install.sh`, an mdBook documentation site under `docs/` (architecture, configuration,
+  ACP compatibility), and shell completions plus man pages as release assets.
 
 - CI validates Linux and macOS, enforces `deny.toml` with cargo-deny and runs the MCP tests.
 - Release verifies the tag matches the workspace version, builds with `--locked` and publishes
