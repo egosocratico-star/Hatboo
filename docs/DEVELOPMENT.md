@@ -26,6 +26,16 @@ cargo fuzz build          # fuzz targets (fuzz/)
 mdbook serve docs         # documentation site
 ```
 
+## Windows linking
+
+Some native dependencies (llama.cpp) are built against the legacy `msvcrt`
+import library, whose symbols duplicate the UCRT's. Hatboo does not link both:
+`crates/hatboo-cli/build.rs` excludes `MSVCRT` and `OLDNAMES`, and the
+`hatboo` library provides the two legacy stdio aliases they referenced
+(`fileno`, `isatty`) forwarding to the UCRT. The build does **not** use
+`/FORCE:MULTIPLE`; a duplicate-symbol error means a new native dependency needs
+the same treatment.
+
 ## Layout
 
 See [Architecture](ARCHITECTURE.md) for the crate map. Product crates are

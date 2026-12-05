@@ -12,8 +12,13 @@
 - The model catalog is loaded only for commands that use it. Parsing the 6.7 MB cached
   catalog cost ~280 ms of every startup; `--version`/`--help`/tooling no longer pay it
   (debug binary measured: 1607 ms -> 68 ms).
-- The documentation site grew to 16 pages covering the CLI, sessions, providers, MCP, recipes,
-  ACP, roaming, ODD, security, troubleshooting and development.
+- The documentation site covers the CLI, sessions, providers, MCP, recipes, ACP, roaming, ODD,
+  observability, security, Docker, troubleshooting and development.
+- Removed `/FORCE:MULTIPLE` from the Windows linker flags. The legacy msvcrt import library is
+  excluded instead, and the two stdio aliases llama.cpp referenced are provided by the `hatboo`
+  library forwarding to the UCRT.
+- Added a `Dockerfile` (lean feature set) and an OpenSSF Scorecard workflow.
+- More session/output tests.
 
 ## 0.2.1
 

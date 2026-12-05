@@ -5,6 +5,30 @@
 compile_error!("Features `rustls-tls` and `native-tls` are mutually exclusive");
 
 pub mod acp;
+
+/// Legacy stdio aliases referenced by native C code built against the msvcrt
+/// import library (llama.cpp). Hatboo links only the UCRT, so forward them to
+/// its underscore-prefixed equivalents. The definitions are pulled in by the
+/// linker only when something references them.
+#[cfg(all(windows, target_env = "msvc"))]
+mod msvcrt_compat {
+    use std::ffi::{c_int, c_void};
+
+    extern "C" {
+        fn _fileno(stream: *mut c_void) -> c_int;
+        fn _isatty(fd: c_int) -> c_int;
+    }
+
+    #[no_mangle]
+    pub extern "C" fn fileno(stream: *mut c_void) -> c_int {
+        unsafe { _fileno(stream) }
+    }
+
+    #[no_mangle]
+    pub extern "C" fn isatty(fd: c_int) -> c_int {
+        unsafe { _isatty(fd) }
+    }
+}
 pub use hatboo_acp_types::{custom_notifications, custom_requests};
 pub use oi_kit_agent::action_required_manager;
 pub mod agents;

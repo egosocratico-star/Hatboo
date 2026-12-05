@@ -2201,4 +2201,31 @@ mod tests {
 
         assert_eq!(should_show_thinking(), std::io::stdout().is_terminal());
     }
+
+    #[test]
+    fn markdown_table_extraction_requires_a_separator_and_skips_code_blocks() {
+        let content = "before\n| a | b |\n| --- | --- |\n| 1 | 2 |\nafter\n";
+        let (before, table, after) = extract_markdown_table(content).expect("table");
+        assert_eq!(before, "before\n");
+        assert_eq!(table, vec!["| a | b |", "| --- | --- |", "| 1 | 2 |"]);
+        assert_eq!(after, "after\n");
+
+        assert!(extract_markdown_table("| a | b |\nno separator").is_none());
+        assert!(extract_markdown_table("```\n| a | b |\n| --- | --- |\n```\n").is_none());
+    }
+
+    #[test]
+    fn tool_name_classification_matches_the_rendering_branches() {
+        assert!(is_shell_tool_name("shell"));
+        assert!(!is_shell_tool_name("write"));
+        assert!(is_file_tool_name("write"));
+        assert!(is_file_tool_name("edit"));
+        assert!(!is_file_tool_name("shell"));
+    }
+
+    #[test]
+    fn code_execution_extension_has_a_friendly_display_name() {
+        assert_eq!(extension_display_name("code_execution"), "Code Mode");
+        assert_eq!(extension_display_name("developer"), "developer");
+    }
 }
