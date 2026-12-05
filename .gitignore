@@ -39,6 +39,11 @@ debug_*.txt
 /build
 # mdBook output
 docs/book/
+# cargo-fuzz artifacts
+fuzz/target/
+fuzz/corpus/
+fuzz/artifacts/
+fuzz/coverage/
 
 # Generated files
 .docusaurus

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Infrastructure
+
+- Added cargo-fuzz targets for recipe parsing, session imports and roaming card decoding, run as
+  a short smoke test in CI.
+- CI measures `hatboo-cli` coverage with cargo-llvm-cov and uploads the lcov report.
+
 ## 0.2.1
 
 ### Fixed
@@ -24,7 +32,6 @@
 - `deny.toml` now covers licenses, bans and sources, and CI runs the full `cargo deny check`.
 - Added `install.sh`, an mdBook documentation site under `docs/` (architecture, configuration,
   ACP compatibility), and shell completions plus man pages as release assets.
-
 - CI validates Linux and macOS, enforces `deny.toml` with cargo-deny and runs the MCP tests.
 - Release verifies the tag matches the workspace version, builds with `--locked` and publishes
   SHA-256 checksums.
