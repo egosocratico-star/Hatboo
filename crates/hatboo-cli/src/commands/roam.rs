@@ -31,7 +31,9 @@ use hatboo_roaming::{
 
 use crate::commands::roam_full_bridge::FullAcpBridge;
 
-const CARD_SCHEME: &str = "goose+roam://";
+const CARD_SCHEME: &str = "hatboo+roam://";
+/// Cards printed before the rebrand still resolve.
+const LEGACY_CARD_SCHEME: &str = "goose+roam://";
 
 pub(crate) fn directory_path() -> std::path::PathBuf {
     Paths::state_dir().join("roaming_directory.json")
@@ -181,7 +183,7 @@ pub enum RoamCommand {
     /// real work, prefer `bridge` (drive the remote agent from Zed or any other
     /// ACP client) or `delegate` (scriptable one-shot tasks).
     Connect {
-        /// A saved peer nickname (see `roam peers`) or a `goose+roam://...` card.
+        /// A saved peer nickname (see `roam peers`) or a `hatboo+roam://...` card.
         target: String,
 
         /// Optional label reported to the host's directory.
@@ -196,7 +198,7 @@ pub enum RoamCommand {
     /// exits. Session enumeration and resume are plain ACP (`session/list` /
     /// `session/load`) served by the remote's full ACP surface.
     Delegate {
-        /// A saved peer nickname (see `roam peers`) or a `goose+roam://...` card.
+        /// A saved peer nickname (see `roam peers`) or a `hatboo+roam://...` card.
         target: String,
         /// The task/question to send to the remote agent. Omit when using
         /// `--list-sessions`.
@@ -220,7 +222,7 @@ pub enum RoamCommand {
     /// Defaults to stdio (for a client that spawns `hatboo roam bridge ...` as a
     /// subprocess). Use `--listen` to accept a single TCP connection instead.
     Bridge {
-        /// A saved peer nickname (see `roam peers`) or a `goose+roam://...` card.
+        /// A saved peer nickname (see `roam peers`) or a `hatboo+roam://...` card.
         target: String,
 
         /// Listen for one ACP client on this TCP address (e.g. `127.0.0.1:8900`)
@@ -256,16 +258,16 @@ pub enum PeersCommand {
     /// Save a peer's connection card to the address book so you can reach it by
     /// name. Does NOT let them connect to you — use `accept` for that.
     Add {
-        /// The peer's `goose+roam://...` card.
+        /// The peer's `hatboo+roam://...` card.
         card: String,
         /// Friendly nickname (defaults to a short id if omitted).
         name: Option<String>,
     },
     /// Accept inbound connections from a peer's key. The target is a saved
-    /// nickname or a `goose+roam://...` card (which is also saved to the address
+    /// nickname or a `hatboo+roam://...` card (which is also saved to the address
     /// book). An accepted peer gets Hatboo's full ACP surface.
     Accept {
-        /// A saved nickname or a `goose+roam://...` card.
+        /// A saved nickname or a `hatboo+roam://...` card.
         target: String,
         /// Nickname to save an inline card under (defaults to a short id).
         /// Ignored when the target is already a saved nickname.
@@ -738,7 +740,7 @@ async fn handle_share(
 
 /// Resolve a target (saved peer nickname or inline card) to a [`ConnectionCard`].
 fn resolve_card(target: &str) -> Result<ConnectionCard> {
-    if target.starts_with(CARD_SCHEME) {
+    if target.starts_with(CARD_SCHEME) || target.starts_with(LEGACY_CARD_SCHEME) {
         return ConnectionCard::decode(target).map_err(Into::into);
     }
     let book = hatboo_roaming::PeerBook::load(peerbook_path())?;

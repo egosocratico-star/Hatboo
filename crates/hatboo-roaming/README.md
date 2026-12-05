@@ -44,7 +44,8 @@ not a capability token:
 ## Concepts
 
 - **`ConnectionCard`** — the shareable, non-secret identity + reachability string
-  (`goose+roam://…`). Encodes public key + relay URLs; exposes `fingerprint()`.
+  (`hatboo+roam://…`, legacy `goose+roam://` cards still decode). Encodes public key
+  + relay URLs; exposes `fingerprint()`.
 - **`TrustBook`** — the local, mutual allowlist of accepted peer keys, plus
   revocations. Access exists *only* by accepting a key. Persisted atomically and
   re-read on each inbound connection, so `accept`/`revoke` take effect against a
@@ -90,7 +91,7 @@ Exposed via `hatboo roam` (in `hatboo-cli`, feature `roaming`):
 Build both with the roaming feature (`cargo build -p hatboo-cli --features
 roaming`) — no shared network, VPN, or port-forwarding needed; the public n0
 relays bridge them. On **each** machine run `hatboo roam id` and send the printed
-`goose+roam://…` card to the other out of band (paste it in chat, etc.).
+`hatboo+roam://…` card to the other out of band (paste it in chat, etc.).
 
 On **machine A** (the host): `hatboo roam peers accept '<B's card>'` then
 `hatboo roam share` (optionally `--cwd <dir>`; it defaults to where `share`

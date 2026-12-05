@@ -26,7 +26,10 @@ use sha2::{Digest, Sha256};
 use crate::error::RoamingError;
 
 const CARD_VERSION: u32 = 1;
-const CARD_SCHEME: &str = "goose+roam://";
+const CARD_SCHEME: &str = "hatboo+roam://";
+/// Cards printed before the rebrand used this scheme; keep decoding them so
+/// saved peers and pasted cards keep working.
+const LEGACY_CARD_SCHEME: &str = "goose+roam://";
 
 /// Decode bounds, shared by the native and wasm decoders. A card is a tiny
 /// identity+relay-list blob; anything near these limits is garbage or an
@@ -70,7 +73,7 @@ impl ConnectionCard {
             .join("-")
     }
 
-    /// Encode to a compact, URL-safe string with the `goose+roam://` scheme.
+    /// Encode to a compact, URL-safe string with the `hatboo+roam://` scheme.
     pub fn encode(&self) -> Result<String, RoamingError> {
         let json = serde_json::to_vec(self)
             .map_err(|e| RoamingError::Card(format!("encode card: {e}")))?;
@@ -92,6 +95,7 @@ impl ConnectionCard {
         }
         let b64 = text
             .strip_prefix(CARD_SCHEME)
+            .or_else(|| text.strip_prefix(LEGACY_CARD_SCHEME))
             .ok_or_else(|| RoamingError::Card(format!("missing {CARD_SCHEME} scheme")))?;
         let json = base64::engine::general_purpose::URL_SAFE_NO_PAD
             .decode(b64)
@@ -169,6 +173,16 @@ mod tests {
     #[test]
     fn rejects_foreign_scheme() {
         assert!(ConnectionCard::decode("https://example./abc").is_err());
+    }
+
+    #[test]
+    fn decodes_cards_from_the_legacy_goose_scheme() {
+        let id = SecretKey::generate().public();
+        let card = ConnectionCard::new(id, vec!["https://relay.example./".to_string()]);
+        let encoded = card.encode().unwrap();
+        let legacy = encoded.replacen(CARD_SCHEME, LEGACY_CARD_SCHEME, 1);
+        assert!(legacy.starts_with(LEGACY_CARD_SCHEME));
+        assert_eq!(ConnectionCard::decode(&legacy).unwrap(), card);
     }
 
     fn encode_raw(json: &serde_json::Value) -> String {

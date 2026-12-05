@@ -873,7 +873,7 @@ impl Provider for AcpProvider {
             None
         };
         if claim.include_context && memo.is_none() {
-            // Nothing fit beside this turn's prompt, so the context never left goose. Give
+            // Nothing fit beside this turn's prompt, so the context never left Hatboo. Give
             // it back rather than marking a handoff that never happened as done — a single
             // oversized turn would otherwise cost the session its whole history.
             handoff_claim_guard.rollback();
@@ -3236,7 +3236,7 @@ mod tests {
 
         assert!(
             provider.claim_handoff_context(&messages).include_context,
-            "context that never left goose must still be handed off later"
+            "context that never left Hatboo must still be handed off later"
         );
     }
 

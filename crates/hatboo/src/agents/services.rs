@@ -1444,7 +1444,7 @@ impl StateMachineServices {
             .goose_mode(mode)
             .apply()
             .await
-            .context("Failed to persist goose_mode to session")
+            .context("Failed to persist the session mode")
     }
 
     /// Apply a thinking-effort selection. `effort` is the raw option value: a
