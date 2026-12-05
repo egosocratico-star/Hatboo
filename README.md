@@ -127,6 +127,9 @@ injection, or `HATBOO_ODD_DIR` to change the document directory.
 
 ## Development
 
+The workspace layout and how one turn flows through the crates are described in
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
 ```powershell
 cargo fmt --all -- --check
 cargo clippy -p hatboo-cli -- -D warnings
