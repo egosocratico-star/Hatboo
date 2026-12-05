@@ -15,7 +15,7 @@ jobs:
     name: Verify tag matches workspace version
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@1.99.0
       - name: Compare tag with Cargo.toml
         run: |
@@ -47,7 +47,7 @@ jobs:
           - os: macos-latest
             asset: hatboo-aarch64-apple-darwin.zip
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@1.99.0
