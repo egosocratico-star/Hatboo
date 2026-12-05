@@ -1,11 +1,11 @@
 # Install or update the Hatboo CLI on Windows from GitHub Releases.
 #
-#   $env:GITHUB_TOKEN = "..."   # the release repository is private
 #   ./scripts/install.ps1
 #
 # Optional:
 #   $env:HATBOO_VERSION       tag to install (default: latest release)
 #   $env:HATBOO_INSTALL_DIR   directory to install into (default: %LOCALAPPDATA%\Hatboo\bin)
+#   $env:GITHUB_TOKEN        or GH_TOKEN: only raises the GitHub API rate limit
 param(
     [string]$InstallDir = $(if ($env:HATBOO_INSTALL_DIR) { $env:HATBOO_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "Hatboo\bin" })
 )
@@ -15,14 +15,12 @@ $repo = "egosocratico-star/Hatboo"
 $asset = "hatboo-x86_64-pc-windows-msvc.zip"
 $token = if ($env:GITHUB_TOKEN) { $env:GITHUB_TOKEN } elseif ($env:GH_TOKEN) { $env:GH_TOKEN } else { $null }
 
-if (-not $token) {
-    throw "Set GITHUB_TOKEN (or GH_TOKEN): the release repository is private."
-}
-
 $headers = @{
-    Authorization          = "Bearer $token"
     Accept                 = "application/vnd.github+json"
     "X-GitHub-Api-Version" = "2022-11-28"
+}
+if ($token) {
+    $headers.Authorization = "Bearer $token"
 }
 
 $releaseUrl = if ($env:HATBOO_VERSION) {

@@ -96,10 +96,12 @@ Existing files are never overwritten, and `.goose/` project directories remain r
 running binary in place.
 
 ```powershell
-$env:GITHUB_TOKEN = "<token with repo scope>"   # required: the release repo is private
-hatboo update --check                            # report the available version, install nothing
-hatboo update                                    # download and install
+hatboo update --check   # report the available version, install nothing
+hatboo update           # download and install
 ```
+
+Releases are public, so no token is needed. Setting `GITHUB_TOKEN` (or `GH_TOKEN`) is optional
+and only raises the GitHub API rate limit.
 
 On Windows the running executable cannot be overwritten, so it is renamed to `hatboo.exe.old` and
 replaced; the leftover is deleted on the next launch. If the swap fails, the previous binary is

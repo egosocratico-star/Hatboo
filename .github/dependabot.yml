@@ -4,6 +4,10 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # Both toolchain pins are intentional: 1.99 is the workspace toolchain and
+    # 1.95 is the declared MSRV validated by the msrv job.
+    ignore:
+      - dependency-name: "dtolnay/rust-toolchain"
   - package-ecosystem: "cargo"
     directory: "/"
     schedule:
