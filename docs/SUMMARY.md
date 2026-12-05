@@ -10,6 +10,7 @@
 - [ACP and the agent protocol](ACP.md)
 - [Roaming between machines](ROAMING.md)
 - [ODD: Organic-Driven Development](ODD.md)
+- [Observability](OBSERVABILITY.md)
 - [Configuration](CONFIGURATION.md)
 - [Security model](SECURITY.md)
 - [Troubleshooting](TROUBLESHOOTING.md)

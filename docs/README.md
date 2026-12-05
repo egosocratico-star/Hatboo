@@ -13,7 +13,7 @@ Start with [Quickstart](QUICKSTART.md), then:
 - [Recipes](RECIPES.md) - reusable YAML workflows.
 - [ACP](ACP.md) and [Roaming](ROAMING.md) - drive Hatboo from other apps or machines.
 - [ODD](ODD.md) - Hatboo's own development protocol.
-- [Configuration](CONFIGURATION.md), [Security](SECURITY.md), [Troubleshooting](TROUBLESHOOTING.md).
+- [Observability](OBSERVABILITY.md), [Configuration](CONFIGURATION.md), [Security](SECURITY.md), [Troubleshooting](TROUBLESHOOTING.md).
 - [Architecture](ARCHITECTURE.md), [Development](DEVELOPMENT.md), [ACP compatibility](PROTOCOL.md).
 
 Build this documentation locally with [mdBook](https://rust-lang.github.io/mdBook/):
