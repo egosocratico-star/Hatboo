@@ -9,6 +9,9 @@
 - CI measures `hatboo-cli` coverage with cargo-llvm-cov and uploads the lcov report.
 - Seven new session tests (35 total in `session::tests`).
 - `scripts/benchmark.ps1` measures startup, help and completion latency without extra dependencies.
+- The model catalog is loaded only for commands that use it. Parsing the 6.7 MB cached
+  catalog cost ~280 ms of every startup; `--version`/`--help`/tooling no longer pay it
+  (debug binary measured: 1607 ms -> 68 ms).
 - The documentation site grew to 16 pages covering the CLI, sessions, providers, MCP, recipes,
   ACP, roaming, ODD, security, troubleshooting and development.
 
