@@ -116,6 +116,14 @@ cudaforge = { git = "https://github.com/jbg/cudaforge", rev = "e7c1967340e40673d
 [profile.dev.package."*"]
 debug = false
 
+# First-party debug info is the other half of `target/debug`. Line tables keep
+# backtraces readable (file:line) without the full DWARF.
+[profile.dev]
+debug = "line-tables-only"
+# Incremental artifacts grow without bound across feature sets and targets
+# (tens of GB on this workspace). Set CARGO_INCREMENTAL=1 to opt back in.
+incremental = false
+
 [profile.release]
 # Keep symbols out of shipped binaries; they are the bulk of the artifact size.
 strip = "symbols"
