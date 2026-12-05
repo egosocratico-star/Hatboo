@@ -104,7 +104,7 @@ pub(crate) fn validate_skill_name(name: &str) -> Result<(), Error> {
     Ok(())
 }
 
-const DEFAULT_HATBOO_DOCS_ROOT: &str = "https://hatboo.local";
+const DEFAULT_HATBOO_DOCS_ROOT: &str = "https://egosocratico-star.github.io/Hatboo";
 const HATBOO_DOCS_ROOT_PLACEHOLDER: &str = "{{HATBOO_DOCS_ROOT}}";
 
 /// Substitute the `{{HATBOO_DOCS_ROOT}}` placeholder in the builtin
