@@ -37,6 +37,8 @@ debug_*.txt
 
 # Production
 /build
+# mdBook output
+docs/book/
 
 # Generated files
 .docusaurus

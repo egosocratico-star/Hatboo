@@ -17,7 +17,13 @@
 - T6 (S6): `OnceLock` sin importar en la ruta Unix de `hatboo-mcp/src/subprocess.rs` (commit `90af84b`), causante de que v0.2.0 solo publicara Windows.
 - T7 (S1, S6): `home_dir` sin importar en la ruta Unix de `hatboo-cli/src/commands/session.rs` (commit `d0f8e86`).
 - T8 (S1, S6): `HashMap` y `PermissionConfig` sin importar en el test Unix `permission_persistence.rs`, detectado compilando `--all-targets` para Linux.
-- T10 (S1, S6): en Windows los hooks reciben `PLUGIN_ROOT` con barras normales, porque el comando corre bajo `sh` (Git Bash interpreta la barra invertida como escape). Los tests de hooks usan rutas portables en lugar de `touch`.
+- T10 (S1, S6): en Windows los hooks reciben `PLUGIN_ROOT` con barras normales, porque el comando corre bajo `sh` (Git Bash interpreta la barra invertida como escape). Los tests de hooks usan rutas portables en lugar de `touch`. 28 tests de hooks y 28 de services pasan.
+- T11 (S1): `hatboo update` verifica el `.sha256` publicado antes de instalar; 2 tests nuevos (16 en total en `commands::update`).
+- T12 (S1): versiones internas alineadas a 0.2.1 en los 8 crates pendientes y `publish = false` en los crates de producto.
+- T13 (S1): `cargo deny check` completo (licencias, bans, sources) pasa con cargo-deny 0.22.3; `deny.toml` ampliado. La única licencia copyleft (`ansi_colours`, LGPL-3.0 vía `bat`) está documentada como excepción a revisar antes de distribución pública.
+- T14 (S1): sitio de documentación mdBook en `docs/` (`book.toml`, `SUMMARY.md`, índice) con workflow de GitHub Pages; verificado con `mdbook build docs`.
+- T15: instalador `install.sh` con verificación de checksum; completions (bash/zsh/fish/powershell/nu) y man pages añadidos como assets de release.
+- T16 (S1): MSRV verificado con Rust 1.95.0: `hatboo-acp-types --locked` compila. (Ver log para el resto.)
 - T9 (S1): verificación cruzada local con target Linux + Zig como compilador de C: `hatboo-mcp --lib` OK, `hatboo --lib` OK, `hatboo --all-targets` OK, `hatboo-cli --all-targets --features lean` OK. La CLI con todas las features no se pudo enlazar por `llama-cpp-sys` (limitación de compilación cruzada, no del código).
 
 ## Pendiente
