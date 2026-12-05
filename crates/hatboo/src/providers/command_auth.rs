@@ -260,7 +260,12 @@ mod tests {
     }
     #[cfg(windows)]
     fn distinct_value_command() -> (&'static str, Vec<&'static str>) {
-        ("cmd", vec!["/C", "echo %RANDOM%%RANDOM%%RANDOM%"])
+        // %RANDOM% is seeded from the tick count, so two cmd processes started
+        // back to back can print the same value. A GUID is always distinct.
+        (
+            "powershell",
+            vec!["-NoProfile", "-Command", "[guid]::NewGuid().ToString('N')"],
+        )
     }
 
     #[cfg(unix)]

@@ -19,6 +19,10 @@
   library forwarding to the UCRT.
 - Added a `Dockerfile` (lean feature set) and an OpenSSF Scorecard workflow.
 - More session/output tests.
+- The full `hatboo` library suite now passes on Windows (2171 tests): portable test
+  commands, no mixed path separators, no CRLF-sensitive assertions and no optional-feature
+  assumptions.
+- The fuzz CI job runs under the nightly toolchain explicitly.
 
 ## 0.2.1
 

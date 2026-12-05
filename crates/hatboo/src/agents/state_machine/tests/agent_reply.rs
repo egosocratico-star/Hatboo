@@ -1191,7 +1191,7 @@ async fn a_subagents_elicitation_is_answered_by_the_parents_client() -> Result<(
 
 #[tokio::test]
 async fn concurrent_subagents_get_their_own_answers_for_the_same_tool_call_id() -> Result<()> {
-    let (services, api, session_id, _temp_dir) = agent_with_dummy_api().await?;
+    let (services, api, session_id, temp_dir) = agent_with_dummy_api().await?;
     let _guard = openai_env_for(&api);
     services
         .session_manager
@@ -1217,12 +1217,17 @@ async fn concurrent_subagents_get_their_own_answers_for_the_same_tool_call_id() 
     api.on("the approved task").calls([(
         "call_shell",
         "shell",
-        json!({ "command": "printf 'ran-%s' approved" }),
+        json!({ "command": "echo ran-approved" }),
     )]);
+    // The denied command writes a marker file: the command text does not
+    // contain the marker contents, so the assertion below proves whether the
+    // shell actually ran instead of matching the echoed command.
+    let denied_marker = temp_dir.path().join("denied-ran");
+    let denied_command = format!("echo ran > {}", denied_marker.display());
     api.on("the denied task").calls([(
         "call_shell",
         "shell",
-        json!({ "command": "printf 'ran-%s' denied" }),
+        json!({ "command": denied_command }),
     )]);
     api.on("ran-approved").call(
         oi_kit_agent::final_output::FINAL_OUTPUT_TOOL_NAME,
@@ -1285,7 +1290,10 @@ async fn concurrent_subagents_get_their_own_answers_for_the_same_tool_call_id() 
     assert_ne!(shell_request_ids[0], shell_request_ids[1]);
     let calls = api.calls();
     assert!(calls.iter().any(|call| call.input_contains("ran-approved")));
-    assert!(!calls.iter().any(|call| call.input_contains("ran-denied")));
+    assert!(
+        !denied_marker.exists(),
+        "the denied shell command must not run"
+    );
     Ok(())
 }
 
@@ -1622,7 +1630,7 @@ async fn a_parent_tool_call_id_that_looks_forwarded_is_still_the_parents() -> Re
     api.on("run it").calls([(
         "subagent:not-a-session:call",
         "shell",
-        json!({ "command": "printf 'ran-%s' parent" }),
+        json!({ "command": "echo ran-parent" }),
     )]);
     api.on("ran-parent").reply("the parent ran it");
 

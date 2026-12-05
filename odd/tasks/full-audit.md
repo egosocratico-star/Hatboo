@@ -38,7 +38,7 @@
 
 ## Pendiente
 - P1: publicar v0.2.1 con las cinco plataformas y checksums. Versión, CHANGELOG y código están listos; el tag queda bloqueado porque GitHub Actions rechaza los jobs («recent account payments have failed or your spending limit needs to be increased»).
-- P2: hecho en parte — `hooks::` (28) y `agents::services::tests::` (28) pasan en Windows; quedan fallos preexistentes de carreras de entorno en otros módulos.
+- P2: hecho — la suite completa de `hatboo` pasa en Windows: 2171 tests, 0 fallos. Se hicieron portables los comandos de shell, se normalizaron rutas y finales de línea, se eliminó la dependencia de `true` y de extensiones opcionales en los tests.
 - P3: MSRV 1.95 declarado pero no probado.
 
 ## Log
