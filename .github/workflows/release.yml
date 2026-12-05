@@ -6,6 +6,9 @@ on:
 
 permissions:
   contents: write
+  # Keyless Sigstore signing exchanges the workflow's OIDC token for a
+  # short-lived certificate.
+  id-token: write
 
 env:
   CARGO_TERM_COLOR: always
@@ -84,12 +87,19 @@ jobs:
           zip -j ${{ matrix.asset }} target/release/hatboo
           shasum -a 256 ${{ matrix.asset }} > "${{ matrix.asset }}.sha256"
 
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+
+      - name: Sign the release asset (keyless)
+        run: cosign sign-blob --yes --bundle "${{ matrix.asset }}.sigstore.json" "${{ matrix.asset }}"
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             ${{ matrix.asset }}
             ${{ matrix.asset }}.sha256
+            ${{ matrix.asset }}.sigstore.json
           generate_release_notes: true
           fail_on_unmatched_files: true
 

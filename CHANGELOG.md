@@ -26,6 +26,9 @@
 - `hatboo update` and the install scripts no longer require a GitHub token now that the
   releases are public (a token is still honored to raise the API rate limit).
 - Third-party notices document the LGPL component reached through `bat`.
+- Release assets are signed with Sigstore (cosign, keyless) and `hatboo update` verifies the
+  signature against the release workflow identity before installing. Releases without a bundle
+  still install after the checksum check.
 
 ## 0.2.1
 

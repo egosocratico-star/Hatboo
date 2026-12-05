@@ -2,9 +2,21 @@ use anyhow::{bail, Context, Result};
 use reqwest::header::{ACCEPT, AUTHORIZATION, USER_AGENT};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
+use sigstore_verify::{
+    trust_root::{TrustedRoot, SIGSTORE_PRODUCTION_TRUSTED_ROOT},
+    types::Bundle,
+    verify, VerificationPolicy,
+};
 use std::cmp::Ordering;
 use std::io::Read;
 use std::path::{Path, PathBuf};
+
+/// Owner/name of the repository that publishes Hatboo releases.
+const RELEASE_REPO: &str = "egosocratico-star/Hatboo";
+/// Workflow file that signs release assets.
+const RELEASE_WORKFLOW: &str = "release.yml";
+/// OIDC issuer of GitHub Actions, asserted by Sigstore certificates.
+const GITHUB_ACTIONS_ISSUER: &str = "https://token.actions.githubusercontent.com";
 
 /// GitHub Releases API endpoint for Hatboo updates.
 pub const UPDATE_ENDPOINT: Option<&str> =
@@ -290,6 +302,27 @@ fn install_binary(bytes: &[u8]) -> Result<PathBuf> {
     Ok(current)
 }
 
+/// Certificate identity expected from a release signed by this repository's
+/// release workflow at `tag` (GitHub Actions keyless OIDC).
+fn release_signer_identity(tag: &str) -> String {
+    format!(
+        "https://github.com/{RELEASE_REPO}/.github/workflows/{RELEASE_WORKFLOW}@refs/tags/{tag}"
+    )
+}
+
+/// Verifies a Sigstore bundle (produced by `cosign sign-blob`) over the
+/// downloaded asset, requiring the signature to come from the release workflow.
+fn verify_sigstore_bundle(artifact: &[u8], bundle_json: &str, tag: &str) -> Result<()> {
+    let bundle = Bundle::from_json(bundle_json)
+        .map_err(|e| anyhow::anyhow!("release signature is not a valid Sigstore bundle: {e}"))?;
+    let trusted_root = TrustedRoot::from_json(SIGSTORE_PRODUCTION_TRUSTED_ROOT)
+        .map_err(|e| anyhow::anyhow!("failed to load the Sigstore trust root: {e}"))?;
+    let policy = VerificationPolicy::new(release_signer_identity(tag), GITHUB_ACTIONS_ISSUER);
+    verify(artifact, &bundle, &policy, &trusted_root)
+        .map_err(|e| anyhow::anyhow!("release signature verification failed: {e}"))?;
+    Ok(())
+}
+
 /// Downloads a small text asset (the checksum sidecar) from a release.
 async fn download_text_asset(
     client: &reqwest::Client,
@@ -422,6 +455,18 @@ pub async fn update(check_only: bool) -> Result<()> {
         None => println!("Warning: '{checksum_name}' was not published; skipping checksum check."),
     }
 
+    // Verify the Sigstore signature when the release publishes one. Older
+    // releases have none, so they still install after the checksum check.
+    let bundle_name = format!("{}.sigstore.json", asset.name);
+    match release.assets.iter().find(|a| a.name == bundle_name) {
+        Some(bundle_asset) => {
+            let bundle_json = download_text_asset(&client, bundle_asset, token.as_deref()).await?;
+            verify_sigstore_bundle(&bytes, &bundle_json, &release.tag_name)?;
+            println!("Signature verified ({bundle_name}).");
+        }
+        None => println!("Warning: '{bundle_name}' was not published; skipping signature check."),
+    }
+
     let binary = if asset.name.ends_with(".zip") {
         extract_binary_from_zip(&bytes)?
     } else {
@@ -460,6 +505,23 @@ pub async fn update(check_only: bool) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn release_signer_identity_names_the_workflow_and_tag() {
+        assert_eq!(
+            release_signer_identity("v0.2.2"),
+            "https://github.com/egosocratico-star/Hatboo/.github/workflows/release.yml@refs/tags/v0.2.2"
+        );
+    }
+
+    #[test]
+    fn rejects_a_malformed_sigstore_bundle() {
+        let error = verify_sigstore_bundle(b"artifact", "not a bundle", "v0.2.2").unwrap_err();
+        assert!(
+            format!("{error:#}").contains("Sigstore bundle"),
+            "unexpected error: {error:#}"
+        );
+    }
 
     #[test]
     fn parses_sha256_sidecar_formats() {
