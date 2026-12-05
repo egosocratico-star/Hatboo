@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Hooks on Windows now report an actionable error when no POSIX shell is on PATH.
+- The summarize unit test now exercises the absolute-path rejection on Windows too.
+
+### Infrastructure
+
+- CI validates Linux and macOS, enforces `deny.toml` with cargo-deny and runs the MCP tests.
+- Release verifies the tag matches the workspace version, builds with `--locked` and publishes
+  SHA-256 checksums.
+- Added `SECURITY.md`, `CONTRIBUTING.md`, `NOTICE`, issue templates and Dependabot config.
+
 ## 0.2.0
 
 ### Branding

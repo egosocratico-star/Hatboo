@@ -7,9 +7,30 @@ on:
 permissions:
   contents: write
 
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
+  verify-version:
+    name: Verify tag matches workspace version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - name: Compare tag with Cargo.toml
+        run: |
+          tag_version="${GITHUB_REF_NAME#v}"
+          crate_version="$(cargo metadata --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.name == "hatboo-cli") | .version')"
+          echo "tag=$tag_version crate=$crate_version"
+          if [ "$tag_version" != "$crate_version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match workspace version $crate_version"
+            exit 1
+          fi
+
   build:
     name: Build ${{ matrix.asset }}
+    needs: verify-version
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -40,7 +61,7 @@ jobs:
         # aws-lc-sys needs NASM on Windows; the prebuilt variant avoids installing it.
         env:
           AWS_LC_SYS_PREBUILT_NASM: "1"
-        run: cargo build --release -p hatboo-cli --bin hatboo
+        run: cargo build --release --locked -p hatboo-cli --bin hatboo
 
       - name: Verify binary (Windows)
         if: runner.os == 'Windows'
@@ -52,15 +73,22 @@ jobs:
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
-        run: Compress-Archive -Path target\release\hatboo.exe -DestinationPath ${{ matrix.asset }} -Force
+        run: |
+          Compress-Archive -Path target\release\hatboo.exe -DestinationPath ${{ matrix.asset }} -Force
+          (Get-FileHash -Algorithm SHA256 ${{ matrix.asset }}).Hash.ToLower() + "  ${{ matrix.asset }}" |
+            Set-Content -Encoding ascii "${{ matrix.asset }}.sha256"
 
       - name: Package (Unix)
         if: runner.os != 'Windows'
-        run: zip -j ${{ matrix.asset }} target/release/hatboo
+        run: |
+          zip -j ${{ matrix.asset }} target/release/hatboo
+          shasum -a 256 ${{ matrix.asset }} > "${{ matrix.asset }}.sha256"
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          files: ${{ matrix.asset }}
+          files: |
+            ${{ matrix.asset }}
+            ${{ matrix.asset }}.sha256
           generate_release_notes: true
           fail_on_unmatched_files: true

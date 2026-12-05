@@ -31,7 +31,9 @@ cargo build --release -p hatboo-cli --bin hatboo
 ```
 
 The binary is written to `target\release\hatboo.exe` on Windows, or `target/release/hatboo`
-elsewhere. Use `--profile lean` for a much smaller binary at the cost of a longer build.
+elsewhere. For a much smaller binary, drop the heavy optional features with
+`--no-default-features --features lean` (see `crates/hatboo-cli/Cargo.toml`), optionally combined
+with `--profile lean` for size-optimized code at the cost of a longer build.
 
 ## Quick start
 
@@ -132,6 +134,13 @@ cargo check --workspace --all-targets
 cargo test -p hatboo-cli --lib
 ```
 
+## Provenance
+
+Hatboo is an independent project built on the Apache-2.0 licensed Goose codebase
+(<https://github.com/aaif-goose/goose>). It is not affiliated with or endorsed by
+Block, Inc. or the Agentic AI Foundation. Upstream protocol identifiers are kept
+for compatibility; see `NOTICE` for attribution.
+
 ## License
 
-Apache-2.0. See `LICENSE`.
+Apache-2.0. See `LICENSE` and `NOTICE`.

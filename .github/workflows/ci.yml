@@ -6,8 +6,15 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
-  check:
+  windows:
+    name: Windows format, lint, tests
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,3 +33,34 @@ jobs:
         env:
           AWS_LC_SYS_PREBUILT_NASM: "1"
         run: cargo test -p hatboo-cli --lib
+      - name: Run MCP unit tests
+        env:
+          AWS_LC_SYS_PREBUILT_NASM: "1"
+        run: cargo test -p hatboo-mcp --lib
+
+  cross-platform:
+    name: Check on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: check-${{ matrix.os }}
+      - name: Check workspace targets
+        env:
+          AWS_LC_SYS_PREBUILT_NASM: "1"
+        run: cargo check --workspace --all-targets
+
+  dependencies:
+    name: Dependency policy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          arguments: check advisories
