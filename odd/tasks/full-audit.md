@@ -31,6 +31,9 @@
 - T21: `scripts/benchmark.ps1` (arranque, help y completions) sin dependencias. Línea base en este equipo: ~390 ms de arranque, ~470 ms para `completion bash`.
 - T22: la carga del catálogo de modelos (6,7 MB en caché) se movió de `main` a `cli()` tras el parseo de argumentos y solo corre para comandos que la usan. Medido: con el catálogo presente el arranque era 331 ms y sin él 48 ms (release); en el binario debug el cambio bajó `--version` de 1607 ms a 68 ms. Test del predicado añadido.
 - T23: `Justfile` y `scripts/install.ps1` (sintaxis validada) para paridad con el repositorio upstream.
+- T24: `/FORCE:MULTIPLE` eliminado. El aviso real era `LNK4098` (msvcrt contra UCRT). `crates/hatboo-cli/build.rs` excluye `MSVCRT`/`OLDNAMES` solo para sus binarios y tests, y la librería `hatboo` define `fileno`/`isatty` reenviándolos al UCRT. Build debug completo verificado (23m, sin errores ni warnings de linker).
+- T25: `Dockerfile` + `.dockerignore` + `docs/DOCKER.md` (sin Docker local: build no verificado), workflow de OpenSSF Scorecard, y 3 tests más en `session::output::tests` (233 tests de sesión pasan).
+- T26: el workflow de conformidad MCP no se añadió: el driver necesita el suite oficial y un servidor de conformance, y el test de integración MCP requiere `uv` + red. Queda documentado como pendiente.
 - T9 (S1): verificación cruzada local con target Linux + Zig como compilador de C: `hatboo-mcp --lib` OK, `hatboo --lib` OK, `hatboo --all-targets` OK, `hatboo-cli --all-targets --features lean` OK. La CLI con todas las features no se pudo enlazar por `llama-cpp-sys` (limitación de compilación cruzada, no del código).
 
 ## Pendiente

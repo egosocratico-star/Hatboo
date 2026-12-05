@@ -13,6 +13,7 @@
 - [Observability](OBSERVABILITY.md)
 - [Configuration](CONFIGURATION.md)
 - [Security model](SECURITY.md)
+- [Docker](DOCKER.md)
 - [Troubleshooting](TROUBLESHOOTING.md)
 - [Architecture](ARCHITECTURE.md)
 - [Development](DEVELOPMENT.md)

@@ -1,0 +1,9 @@
+.git
+target
+docs/book
+fuzz/target
+fuzz/corpus
+fuzz/artifacts
+odd
+.workbuddy-ai
+*.log
