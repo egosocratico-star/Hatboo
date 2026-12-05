@@ -4223,7 +4223,7 @@ dependencies = [
 
 [[package]]
 name = "hatboo-acp-types"
-version = "0.1.0-alpha.16"
+version = "0.2.1"
 dependencies = [
  "agent-client-protocol",
  "agent-client-protocol-schema",
@@ -4276,6 +4276,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_yaml",
+ "sha2 0.11.1",
  "shlex 2.0.1",
  "strsim",
  "strum 0.28.0",
@@ -6548,7 +6549,7 @@ dependencies = [
 
 [[package]]
 name = "oi-kit-agent"
-version = "0.1.0-alpha.16"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -6588,7 +6589,7 @@ dependencies = [
 
 [[package]]
 name = "oi-kit-bindings"
-version = "0.1.0-alpha.16"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -6604,7 +6605,7 @@ dependencies = [
 
 [[package]]
 name = "oi-kit-context-management"
-version = "0.1.0-alpha.16"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -6620,7 +6621,7 @@ dependencies = [
 
 [[package]]
 name = "oi-kit-download-manager"
-version = "0.1.0-alpha.16"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "once_cell",
@@ -6632,7 +6633,7 @@ dependencies = [
 
 [[package]]
 name = "oi-kit-local-inference"
-version = "0.1.0-alpha.16"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "async-stream",
@@ -6666,7 +6667,7 @@ dependencies = [
 
 [[package]]
 name = "oi-kit-provider-types"
-version = "0.1.0-alpha.16"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "async-stream",
@@ -6698,7 +6699,7 @@ dependencies = [
 
 [[package]]
 name = "oi-kit-providers"
-version = "0.1.0-alpha.16"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "async-stream",
