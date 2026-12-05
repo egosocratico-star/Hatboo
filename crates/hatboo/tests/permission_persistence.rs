@@ -49,6 +49,8 @@ fn permission_updates_persist_across_manager_instances() {
 #[cfg(unix)]
 #[test]
 fn permission_updates_atomically_replace_storage_file() {
+    use hatboo::config::permission::PermissionConfig;
+    use std::collections::HashMap;
     use std::os::unix::fs::MetadataExt;
 
     let config_dir = tempfile::tempdir().unwrap();

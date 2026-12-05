@@ -15,6 +15,9 @@
 - T4 (S3): documentación de crate añadida a `hatboo`, `hatboo-cli`, `hatboo-mcp`, `hatboo-acp-macros`, `hatboo-test`, `hatboo-test-support`, `oi-kit-agent`, `oi-kit-download-manager`, `oi-kit-local-inference`, `oi-kit-provider-types`, `oi-kit-providers`; `hatboo-acp-types` actualizado a Hatboo.
 - T5 (S4): `concurrency` en `ci.yml` para cancelar runs superados de la misma rama/PR.
 - T6 (S6): `OnceLock` sin importar en la ruta Unix de `hatboo-mcp/src/subprocess.rs` (commit `90af84b`), causante de que v0.2.0 solo publicara Windows.
+- T7 (S1, S6): `home_dir` sin importar en la ruta Unix de `hatboo-cli/src/commands/session.rs` (commit `d0f8e86`).
+- T8 (S1, S6): `HashMap` y `PermissionConfig` sin importar en el test Unix `permission_persistence.rs`, detectado compilando `--all-targets` para Linux.
+- T9 (S1): verificación cruzada local con target Linux + Zig como compilador de C: `hatboo-mcp --lib` OK, `hatboo --lib` OK, `hatboo --all-targets` OK, `hatboo-cli --all-targets --features lean` OK. La CLI con todas las features no se pudo enlazar por `llama-cpp-sys` (limitación de compilación cruzada, no del código).
 
 ## Pendiente
 - P1: confirmar el check multiplataforma del CI y publicar v0.2.1 con las cinco plataformas y checksums.
