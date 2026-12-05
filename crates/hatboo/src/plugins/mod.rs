@@ -498,7 +498,7 @@ mod tests {
         assert_eq!(updated.version, "2.0.0");
         assert_eq!(updated.directory, install_root.path().join("test-plugin"));
         assert_eq!(
-            fs::read_to_string(updated.directory.join("skills/audit/SKILL.md")).unwrap(),
+            read_text(updated.directory.join("skills/audit/SKILL.md")),
             "---\nname: audit\ndescription: Audit updated code\n---\nDo an audit."
         );
     }
@@ -529,7 +529,7 @@ mod tests {
         assert_eq!(updates.len(), 1);
         assert!(updates[0].result.is_ok());
         assert_eq!(
-            fs::read_to_string(installed.directory.join("skills/audit/SKILL.md")).unwrap(),
+            read_text(installed.directory.join("skills/audit/SKILL.md")),
             "---\nname: audit\ndescription: Audit updated code\n---\nDo an audit."
         );
         let metadata = read_install_metadata(&installed.directory).unwrap();
@@ -563,7 +563,7 @@ mod tests {
 
         assert!(updates.is_empty());
         assert_eq!(
-            fs::read_to_string(installed.directory.join("skills/audit/SKILL.md")).unwrap(),
+            read_text(installed.directory.join("skills/audit/SKILL.md")),
             "---\nname: audit\ndescription: Audit code\n---\nDo an audit."
         );
     }
@@ -585,6 +585,12 @@ mod tests {
         assert!(err
             .to_string()
             .contains("cannot be updated with this command"));
+    }
+
+    /// Reads a text file with normalized line endings: a git checkout on
+    /// Windows can turn LF into CRLF.
+    fn read_text(path: impl AsRef<Path>) -> String {
+        fs::read_to_string(path).unwrap().replace("\r\n", "\n")
     }
 
     fn write_gemini_plugin(repo: &Path, version: &str, description: &str) {

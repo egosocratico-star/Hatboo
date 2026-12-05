@@ -1335,7 +1335,10 @@ mod tests {
 
     #[test]
     fn test_write_mcp_config_file_invalid_state_dir() {
-        assert!(write_mcp_config_file(Path::new("/dev/null"), "{}").is_err());
+        // The state dir is a regular file, so creating a directory under it
+        // must fail. This works on every platform, unlike /dev/null.
+        let file = NamedTempFile::new().unwrap();
+        assert!(write_mcp_config_file(file.path(), "{}").is_err());
     }
 
     #[test]
@@ -1401,13 +1404,28 @@ mod tests {
         }
     }
 
+    /// A short-lived no-op child process, portable across platforms.
+    fn noop_child() -> tokio::process::Child {
+        #[cfg(windows)]
+        {
+            tokio::process::Command::new("cmd")
+                .args(["/C", "exit 0"])
+                .spawn()
+                .expect("failed to spawn `cmd /C exit 0`")
+        }
+        #[cfg(not(windows))]
+        {
+            tokio::process::Command::new("true")
+                .spawn()
+                .expect("failed to spawn `true`")
+        }
+    }
+
     fn make_test_process_with_system_prompt(
         canned_stdout: &str,
         system_prompt_file: NamedTempFile,
     ) -> (CliProcess, tokio::io::DuplexStream) {
-        let child = tokio::process::Command::new("true")
-            .spawn()
-            .expect("failed to spawn `true`");
+        let child = noop_child();
         let (stdin_writer, stdin_reader) = tokio::io::duplex(1024);
         let process = CliProcess {
             child,

@@ -444,7 +444,7 @@ async fn empty_responses_hand_the_turn_to_recipe_operations() -> Result<()> {
         .title("passing retry")
         .description("passing retry")
         .prompt("check the work")
-        .retry(retry("true"))
+        .retry(retry("echo ok"))
         .build()
         .expect("valid recipe");
     pipeline.set_recipe(recipe).await?;

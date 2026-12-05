@@ -233,33 +233,16 @@ mod tests {
         };
 
         assert_eq!(name, "test-plugin:database");
+        // Compare as paths: the expansion keeps the forward slashes from the
+        // JSON template while the temp dir uses backslashes on Windows.
+        assert_eq!(Path::new(cmd), plugin.path().join("servers/db-server"));
+        assert_eq!(args[0], "--config");
+        assert_eq!(Path::new(&args[1]), plugin.path().join("config.json"));
         assert_eq!(
-            cmd,
-            plugin
-                .path()
-                .join("servers/db-server")
-                .to_string_lossy()
-                .as_ref()
+            envs.get_env().get("DB_PATH").map(Path::new),
+            Some(plugin.path().join("data").as_path())
         );
-        assert_eq!(
-            args,
-            &vec![
-                "--config".to_string(),
-                plugin
-                    .path()
-                    .join("config.json")
-                    .to_string_lossy()
-                    .to_string()
-            ]
-        );
-        assert_eq!(
-            envs.get_env().get("DB_PATH"),
-            Some(&plugin.path().join("data").to_string_lossy().to_string())
-        );
-        assert_eq!(
-            cwd.as_deref(),
-            Some(plugin.path().to_string_lossy().as_ref())
-        );
+        assert_eq!(cwd.as_deref().map(Path::new), Some(plugin.path()));
     }
 
     #[test]
