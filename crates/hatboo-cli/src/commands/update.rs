@@ -1,6 +1,7 @@
 use anyhow::{bail, Context, Result};
 use reqwest::header::{ACCEPT, AUTHORIZATION, USER_AGENT};
 use serde::Deserialize;
+use sha2::{Digest, Sha256};
 use std::cmp::Ordering;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -229,6 +230,26 @@ fn extract_binary_from_zip(bytes: &[u8]) -> Result<Vec<u8>> {
     bail!("no '{wanted}' binary found inside the release asset")
 }
 
+/// Parses the digest out of a `.sha256` sidecar (`<hex>` or `<hex>  <file>`).
+fn parse_sha256_sidecar(text: &str) -> Option<String> {
+    let first = text.split_whitespace().next()?;
+    let hex = first.trim_start_matches("sha256:");
+    (hex.len() == 64 && hex.chars().all(|c| c.is_ascii_hexdigit()))
+        .then(|| hex.to_ascii_lowercase())
+}
+
+/// Checks `bytes` against an expected SHA-256 digest.
+fn verify_sha256(bytes: &[u8], expected: &str) -> Result<()> {
+    let actual = hatboo::utils::bytes_to_hex(Sha256::digest(bytes));
+    if actual != expected.to_ascii_lowercase() {
+        bail!(
+            "downloaded asset failed its SHA-256 check (expected {expected}, got {actual}); \
+             refusing to install it"
+        );
+    }
+    Ok(())
+}
+
 /// Replaces the running executable with `bytes`.
 ///
 /// Writes a sibling temp file first so a failure never leaves a truncated
@@ -266,6 +287,32 @@ fn install_binary(bytes: &[u8]) -> Result<PathBuf> {
     }
 
     Ok(current)
+}
+
+/// Downloads a small text asset (the checksum sidecar) from a release.
+async fn download_text_asset(
+    client: &reqwest::Client,
+    asset: &GithubAsset,
+    token: Option<&str>,
+) -> Result<String> {
+    let mut request = client
+        .get(&asset.url)
+        .header(ACCEPT, "application/octet-stream")
+        .header(USER_AGENT, "hatboo-updater");
+    if let Some(token) = token {
+        request = request.header(AUTHORIZATION, format!("Bearer {token}"));
+    }
+    let response = request
+        .send()
+        .await
+        .context("Failed to download the release checksum")?;
+    if !response.status().is_success() {
+        bail!("Checksum download failed with HTTP {}", response.status());
+    }
+    response
+        .text()
+        .await
+        .context("Failed to read the release checksum")
 }
 
 pub async fn update(check_only: bool) -> Result<()> {
@@ -367,6 +414,21 @@ pub async fn update(check_only: bool) -> Result<()> {
         .await
         .context("Failed to read the release asset")?;
 
+    // Verify the published checksum before touching the installed binary.
+    // Releases without a sidecar (older tags) still install, with a warning.
+    let checksum_name = format!("{}.sha256", asset.name);
+    match release.assets.iter().find(|a| a.name == checksum_name) {
+        Some(checksum_asset) => {
+            let expected = download_text_asset(&client, checksum_asset, token.as_deref()).await?;
+            let expected = parse_sha256_sidecar(&expected).with_context(|| {
+                format!("'{checksum_name}' does not contain a valid SHA-256 digest")
+            })?;
+            verify_sha256(&bytes, &expected)?;
+            println!("Checksum verified ({checksum_name}).");
+        }
+        None => println!("Warning: '{checksum_name}' was not published; skipping checksum check."),
+    }
+
     let binary = if asset.name.ends_with(".zip") {
         extract_binary_from_zip(&bytes)?
     } else {
@@ -405,6 +467,32 @@ pub async fn update(check_only: bool) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parses_sha256_sidecar_formats() {
+        let hash = "a".repeat(64);
+        assert_eq!(parse_sha256_sidecar(&hash), Some(hash.clone()));
+        assert_eq!(
+            parse_sha256_sidecar(&format!("{hash}  hatboo-x86_64-pc-windows-msvc.zip")),
+            Some(hash.clone())
+        );
+        assert_eq!(
+            parse_sha256_sidecar(&format!("{} *hatboo\n", hash.to_uppercase())),
+            Some(hash)
+        );
+        assert_eq!(parse_sha256_sidecar("not a digest"), None);
+        assert_eq!(parse_sha256_sidecar(""), None);
+    }
+
+    #[test]
+    fn verifies_matching_and_rejects_mismatched_checksums() {
+        let bytes = b"hatboo binary";
+        let digest = hatboo::utils::bytes_to_hex(Sha256::digest(bytes));
+        assert!(verify_sha256(bytes, &digest).is_ok());
+        assert!(verify_sha256(bytes, &digest.to_uppercase()).is_ok());
+        let wrong = "0".repeat(64);
+        assert!(verify_sha256(bytes, &wrong).is_err());
+    }
 
     #[test]
     fn parses_plain_and_prefixed_versions() {

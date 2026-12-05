@@ -44,3 +44,47 @@ reason = "The reviewed dependents build zip without the legacy-zip feature, so t
 [[advisories.ignore]]
 id = "RUSTSEC-2026-0548"
 reason = "The reviewed dependents do not use ZipStreamReader."
+
+[licenses]
+# Every license the dependency tree actually uses, minus the two noted below.
+allow = [
+    "0BSD",
+    "Apache-2.0",
+    "BSD-1-Clause",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+confidence-threshold = 0.93
+
+# LGPL is copyleft: it is acceptable for build-time or never-shipped crates,
+# but a statically linked shipped binary has relinking obligations.
+# ansi_colours is transitive through bat (terminal syntax highlighting).
+# Only acceptable while Hatboo is not publicly distributed; replace bat or
+# publish relinkable objects before any public release.
+[[licenses.exceptions]]
+crate = "ansi_colours"
+allow = ["LGPL-3.0-or-later"]
+
+[bans]
+# The tree still carries 91 duplicated crate names (mostly major versions
+# required by different third parties). Tracked for a dedicated pass; a new
+# wildcard dependency is rejected.
+multiple-versions = "allow"
+wildcards = "deny"
+# Path dependencies between workspace crates carry no version requirement.
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-git = ["https://github.com/jbg/cudaforge"]
