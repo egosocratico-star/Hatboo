@@ -1048,11 +1048,31 @@ async fn run_command_hook(
     }
 }
 
+/// Hook commands run through `sh -c` on every platform, matching the
+/// plugin hooks specification. Windows machines without a POSIX shell would
+/// otherwise fail with a bare "file not found".
+#[cfg(windows)]
+fn ensure_hook_shell() -> Result<()> {
+    if which::which("sh").is_err() {
+        anyhow::bail!(
+            "hook commands need a POSIX shell: `sh` was not found on PATH. \
+             Install Git for Windows (which ships sh) or run Hatboo inside WSL."
+        );
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn ensure_hook_shell() -> Result<()> {
+    Ok(())
+}
+
 async fn run_command_hook_inner(
     raw_command: &str,
     plugin_root: &Path,
     payload: &str,
 ) -> Result<HookRun> {
+    ensure_hook_shell()?;
     let command = expand_plugin_root(raw_command, plugin_root);
     let mut process = hook_command(&command, plugin_root).await;
     process

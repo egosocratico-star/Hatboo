@@ -481,7 +481,15 @@ mod tests {
     fn test_collect_files_rejects_absolute_paths() {
         let dir = setup_test_dir();
         let gitignore = build_gitignore(dir.path());
-        let result = collect_files(&["/etc/passwd".to_string()], dir.path(), &None, &gitignore);
+        // Build the absolute path for the running platform: /etc/passwd is not
+        // absolute on Windows, so the rejection branch would never run there.
+        let absolute = dir.path().join("outside.txt");
+        let result = collect_files(
+            &[absolute.to_string_lossy().to_string()],
+            dir.path(),
+            &None,
+            &gitignore,
+        );
 
         assert!(result.is_err());
         assert!(result
