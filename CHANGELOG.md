@@ -1,10 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
 ### Fixed
 
-- Hooks on Windows now report an actionable error when no POSIX shell is on PATH.
+- Linux and macOS builds compile again: missing imports in Unix-only code paths
+  (`OnceLock` in `hatboo-mcp`, `home_dir` in the CLI, permission-test types).
+- Hooks on Windows work under Git Bash: `PLUGIN_ROOT` is passed with forward slashes because the
+  hook command runs through `sh`. Without a POSIX shell the error is now actionable.
+- Hook tests no longer depend on `touch` and use shell-safe marker paths.
 - The summarize unit test now exercises the absolute-path rejection on Windows too.
 - Roaming connection cards are emitted as `hatboo+roam://`; cards saved with the old
   `goose+roam://` scheme still decode.

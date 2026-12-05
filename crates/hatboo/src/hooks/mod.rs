@@ -1117,7 +1117,7 @@ async fn hook_command(command: &str, plugin_root: &Path) -> Command {
     process
         .arg("-c")
         .arg(command)
-        .env("PLUGIN_ROOT", plugin_root);
+        .env("PLUGIN_ROOT", plugin_root_for_shell(plugin_root));
     process
 }
 
@@ -1130,8 +1130,25 @@ pub(crate) async fn flatpak_hook_command(command: &str, plugin_root: &Path) -> C
     process
 }
 
+/// Renders the plugin root for consumption by `sh`.
+///
+/// Hook commands always run through a POSIX shell, and Windows shells such as
+/// Git Bash treat backslashes as escapes, so the path is normalized to forward
+/// slashes there.
+fn plugin_root_for_shell(plugin_root: &Path) -> String {
+    let root = plugin_root.to_string_lossy();
+    #[cfg(windows)]
+    {
+        root.replace('\\', "/")
+    }
+    #[cfg(not(windows))]
+    {
+        root.into_owned()
+    }
+}
+
 fn expand_plugin_root(command: &str, plugin_root: &Path) -> String {
-    command.replace("${PLUGIN_ROOT}", &plugin_root.to_string_lossy())
+    command.replace("${PLUGIN_ROOT}", &plugin_root_for_shell(plugin_root))
 }
 
 #[cfg(test)]
@@ -2060,9 +2077,11 @@ mod tests {
     async fn emit_runs_command_with_plugin_root_substitution() {
         let tmp = tempfile::tempdir().unwrap();
         let marker = tmp.path().join("ran.txt");
-        let marker_path = marker.to_string_lossy().into_owned();
+        // The hook runs through sh, which treats backslashes as escapes: hand
+        // it a forward-slash path so it works on Windows too.
+        let marker_path = marker.to_string_lossy().replace('\\', "/");
         let hooks = format!(
-            r#"{{"hooks":{{"SessionStart":[{{"hooks":[{{"type":"command","command":"sh -c 'echo $PLUGIN_ROOT > {marker}'"}}]}}]}}}}"#,
+            r#"{{"hooks":{{"SessionStart":[{{"hooks":[{{"type":"command","command":"printf '%s' \"$PLUGIN_ROOT\" > '{marker}'"}}]}}]}}}}"#,
             marker = marker_path,
         );
         let root = write_plugin(tmp.path(), "p", &hooks);
@@ -2079,7 +2098,7 @@ mod tests {
         .await;
 
         let written = std::fs::read_to_string(&marker).unwrap();
-        assert_eq!(written.trim(), root.to_string_lossy());
+        assert_eq!(written.trim(), plugin_root_for_shell(&root));
     }
 
     #[tokio::test]
@@ -2153,9 +2172,9 @@ mod tests {
     async fn matcher_filters_by_tool_name() {
         let tmp = tempfile::tempdir().unwrap();
         let marker = tmp.path().join("ran.txt");
+        let marker_path = marker.to_string_lossy().replace('\\', "/");
         let hooks = format!(
-            r#"{{"hooks":{{"PreToolUse":[{{"matcher":"developer__shell","hooks":[{{"type":"command","command":"touch {}"}}]}}]}}}}"#,
-            marker.to_string_lossy(),
+            r#"{{"hooks":{{"PreToolUse":[{{"matcher":"developer__shell","hooks":[{{"type":"command","command":"printf done > '{marker_path}'"}}]}}]}}}}"#,
         );
         let root = write_plugin(tmp.path(), "p", &hooks);
         let mgr = make_manager(vec![DiscoveredPlugin {
