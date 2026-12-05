@@ -28,7 +28,8 @@ struct GithubRelease {
 struct GithubAsset {
     name: String,
     browser_download_url: String,
-    /// API URL. Required to download assets from a private repository.
+    /// API URL used to download the asset. Works without credentials for
+    /// public releases; a token raises the GitHub API rate limit.
     url: String,
 }
 
@@ -342,9 +343,7 @@ pub async fn update(check_only: bool) -> Result<()> {
 
     if resp.status() == reqwest::StatusCode::NOT_FOUND {
         println!("No published releases found yet at {endpoint}.");
-        println!(
-            "If the repository is private, set GITHUB_TOKEN or GH_TOKEN before running `hatboo update`."
-        );
+        println!("Check the release page or your network connection and try again.");
         return Ok(());
     }
 
@@ -386,12 +385,6 @@ pub async fn update(check_only: bool) -> Result<()> {
         println!("Download asset: {}", asset.browser_download_url);
         println!("Run `hatboo update` without --check to install it.");
         return Ok(());
-    }
-
-    if token.is_none() {
-        bail!(
-            "This repository is private: set GITHUB_TOKEN or GH_TOKEN to download release assets."
-        );
     }
 
     println!("Downloading {}...", asset.name);

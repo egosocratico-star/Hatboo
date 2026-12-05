@@ -1,23 +1,26 @@
 #!/bin/sh
 # Install or update the Hatboo CLI from GitHub Releases.
 #
-#   GITHUB_TOKEN=... sh install.sh
+#   sh install.sh
 #
-# The repository is private, so a token with repo read access is required.
 # Optional environment:
 #   HATBOO_VERSION      tag to install (default: the latest release)
 #   HATBOO_INSTALL_DIR  install directory (default: ~/.local/bin, or
 #                       /usr/local/bin when HOME is not writable)
-#   GITHUB_TOKEN        or GH_TOKEN
+#   GITHUB_TOKEN        or GH_TOKEN: optional, only raises the API rate limit
 set -eu
 
 REPO="egosocratico-star/Hatboo"
 TOKEN="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
 
-if [ -z "$TOKEN" ]; then
-  echo "error: set GITHUB_TOKEN (or GH_TOKEN); the release repository is private" >&2
-  exit 1
-fi
+# curl wrapper: authenticate only when a token was provided.
+fetch() {
+  if [ -n "$TOKEN" ]; then
+    curl -fsSL -H "Authorization: Bearer $TOKEN" "$@"
+  else
+    curl -fsSL "$@"
+  fi
+}
 
 os="$(uname -s)"
 arch="$(uname -m)"
@@ -39,10 +42,9 @@ else
   release_url="$api/latest"
 fi
 
-auth="Authorization: Bearer $TOKEN"
 accept="Accept: application/vnd.github+json"
 
-json="$(curl -fsSL -H "$auth" -H "$accept" "$release_url")" || {
+json="$(fetch -H "$accept" "$release_url")" || {
   echo "error: could not read release metadata" >&2
   exit 1
 }
@@ -60,10 +62,10 @@ tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 
 echo "Downloading $asset..."
-curl -fsSL -H "$auth" -H "Accept: application/octet-stream" -o "$tmpdir/$asset" "$asset_url"
+fetch -H "Accept: application/octet-stream" -o "$tmpdir/$asset" "$asset_url"
 
 if [ -n "$sum_url" ]; then
-  curl -fsSL -H "$auth" -H "Accept: application/octet-stream" -o "$tmpdir/$asset.sha256" "$sum_url"
+  fetch -H "Accept: application/octet-stream" -o "$tmpdir/$asset.sha256" "$sum_url"
   expected="$(cut -d' ' -f1 "$tmpdir/$asset.sha256")"
   if command -v sha256sum >/dev/null 2>&1; then
     actual="$(sha256sum "$tmpdir/$asset" | cut -d' ' -f1)"

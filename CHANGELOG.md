@@ -23,6 +23,9 @@
   commands, no mixed path separators, no CRLF-sensitive assertions and no optional-feature
   assumptions.
 - The fuzz CI job runs under the nightly toolchain explicitly.
+- `hatboo update` and the install scripts no longer require a GitHub token now that the
+  releases are public (a token is still honored to raise the API rate limit).
+- Third-party notices document the LGPL component reached through `bat`.
 
 ## 0.2.1
 
