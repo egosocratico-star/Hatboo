@@ -89,7 +89,7 @@ fn resolve_login_shell_path() -> Option<String> {
 /// full PATH rather than the restricted one from the desktop app launcher.
 #[cfg(not(windows))]
 pub fn user_login_path() -> Option<&'static str> {
-    static CACHED: OnceLock<Option<String>> = OnceLock::new();
+    static CACHED: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
     CACHED.get_or_init(resolve_login_shell_path).as_deref()
 }
 
