@@ -1,3 +1,4 @@
+//! Hatboo agent engine: sessions, providers, tools, the ACP server and configuration.
 #![recursion_limit = "256"]
 
 #[cfg(all(feature = "rustls-tls", feature = "native-tls"))]

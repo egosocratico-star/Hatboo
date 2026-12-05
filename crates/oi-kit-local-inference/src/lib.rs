@@ -1,3 +1,4 @@
+//! On-device GGUF/Candle inference and tiny-model prompt handling.
 pub mod config_resolver;
 #[cfg(feature = "hf-hub")]
 pub use oi_kit_download_manager as download_manager;

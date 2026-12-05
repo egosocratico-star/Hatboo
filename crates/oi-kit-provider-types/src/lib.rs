@@ -1,3 +1,4 @@
+//! Canonical provider and model types, wire formats and the model registry.
 pub mod base;
 pub mod cache_semantics;
 pub mod canonical;

@@ -1,3 +1,4 @@
+//! Shared fixtures for Hatboo's unit and integration tests.
 pub mod mcp;
 pub mod otel;
 pub mod session;

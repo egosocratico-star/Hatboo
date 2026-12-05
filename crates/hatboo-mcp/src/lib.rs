@@ -1,3 +1,4 @@
+//! Bundled MCP servers shipped with Hatboo: memory, tutorial, computer controller and autovisualiser.
 use etcetera::AppStrategyArgs;
 use once_cell::sync::Lazy;
 #[cfg(any(
