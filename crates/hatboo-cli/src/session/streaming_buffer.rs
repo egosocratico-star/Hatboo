@@ -178,7 +178,7 @@ fn find_closing_fence(region: &str, fence_char: char, min_len: usize) -> Option<
 
 fn save_to_temp_file(content: &str) -> Option<String> {
     let mut file = tempfile::Builder::new()
-        .prefix("goose-")
+        .prefix("hatboo-")
         .suffix(".txt")
         .tempfile()
         .ok()?;
@@ -925,7 +925,7 @@ mod tests {
 
     /// Per-push scanning must not degrade with accumulated block size.
     /// Run manually for perf evidence:
-    ///   cargo test -p goose-cli --release -- --ignored large_code_block --nocapture
+    ///   cargo test -p hatboo-cli --release -- --ignored large_code_block --nocapture
     #[test]
     #[ignore]
     fn large_code_block_streams_in_linear_time() {

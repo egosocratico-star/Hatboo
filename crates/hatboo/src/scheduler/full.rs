@@ -179,7 +179,7 @@ impl Scheduler {
 
             Box::pin(async move {
                 let Some(services) = services_cell.wait().await.upgrade() else {
-                    tracing::error!("Job '{}' skipped: goose is shutting down", task_job_id);
+                    tracing::error!("Job '{}' skipped: Hatboo is shutting down", task_job_id);
                     return;
                 };
                 let should_execute = {
@@ -671,7 +671,7 @@ impl Scheduler {
                 )
                 .await
             }
-            None => Err(anyhow!("No goose services are attached to run the job")),
+            None => Err(anyhow!("No Hatboo services are attached to run the job")),
         };
         let was_cancelled = cancel_token.is_cancelled();
 
@@ -1511,7 +1511,7 @@ mod tests {
         scheduler.add_scheduled_job(job, true).await.unwrap();
 
         let error = scheduler.run_now("run_now_job").await.unwrap_err();
-        assert!(error.to_string().contains("No goose services"), "{error}");
+        assert!(error.to_string().contains("No Hatboo services"), "{error}");
 
         let services =
             StateMachineServices::with_config(crate::agents::StateMachineServicesConfig::new(

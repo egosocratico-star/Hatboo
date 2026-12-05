@@ -267,8 +267,8 @@ pub enum GoosePlatform {
 impl fmt::Display for GoosePlatform {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
-            GoosePlatform::GooseCli => write!(f, "goose-cli"),
-            GoosePlatform::GooseDesktop => write!(f, "goose-desktop"),
+            GoosePlatform::GooseCli => write!(f, "hatboo-cli"),
+            GoosePlatform::GooseDesktop => write!(f, "hatboo-desktop"),
         }
     }
 }

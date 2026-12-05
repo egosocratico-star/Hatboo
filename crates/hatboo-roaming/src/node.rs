@@ -21,7 +21,7 @@ use crate::identity::RoamingIdentity;
 use crate::relay::RelaySettings;
 use crate::trust::TrustBook;
 
-/// ALPN identifying the goose ACP-over-iroh protocol.
+/// ALPN identifying the Hatboo ACP-over-iroh protocol.
 pub const ROAMING_ACP_ALPN: &[u8] = b"goose-acp/1";
 
 /// Cap on the handshake phase (open bi-stream + read the client hello). A peer
@@ -34,7 +34,7 @@ const HANDSHAKE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10
 const DEFAULT_REVOCATION_POLL: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// Serves an accepted, authorized ACP byte stream. Implemented by the
-/// integration layer (e.g. `goose-cli`) so this crate does not depend on the
+/// integration layer (e.g. `hatboo-cli`) so this crate does not depend on the
 /// concrete agent/session machinery.
 pub trait AcpStreamServer: Send + Sync + 'static {
     /// Drive the ACP protocol to completion over the given stream for the

@@ -364,7 +364,7 @@ mod tests {
         let root_path = root.path().to_string_lossy().to_string();
         let _guard = env_lock::lock_env([
             ("GOOSE_PATH_ROOT", Some(root_path.as_str())),
-            ("MUSE_AUTH_PATH", Some("/tmp/goose-missing-muse-auth.json")),
+            ("MUSE_AUTH_PATH", Some("/tmp/hatboo-missing-muse-auth.json")),
             ("XDG_CONFIG_HOME", Some(root_path.as_str())),
         ]);
 

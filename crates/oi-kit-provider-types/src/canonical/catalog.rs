@@ -435,10 +435,10 @@ pub fn get_setup_catalog_entries(
 ) -> Vec<ProviderSetupCatalogEntry> {
     let goose = ProviderSetupCatalogEntry {
         provider_id: "goose".to_string(),
-        display_name: "Goose".to_string(),
+        display_name: "Hatboo".to_string(),
         category: ProviderSetupCategory::Agent,
         acp: false,
-        description: "Block's open-source coding agent".to_string(),
+        description: "Hatboo's private, local-first coding agent".to_string(),
         setup_method: ProviderSetupMethod::None,
         docs_url: None,
         group: ProviderSetupGroup::Default,

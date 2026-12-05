@@ -42,7 +42,7 @@ pub(crate) fn client_secret(key: &str) -> Option<anyhow::Result<String>> {
     Some(value.ok_or_else(|| {
         anyhow::anyhow!(
             "secret '{key}' was sent by an ACP client and is only held in memory by the \
-             goose process it was sent to; send this MCP server again when loading the session"
+             Hatboo process it was sent to; send this MCP server again when loading the session"
         )
     }))
 }

@@ -392,7 +392,7 @@ mod tests {
             .unwrap();
 
         assert_eq!(result.is_error, Some(false));
-        assert_eq!(first_text(&result), "goose 1");
+        assert_eq!(first_text(&result), "hatboo 1");
     }
 
     #[cfg(not(windows))]

@@ -1,3 +1,4 @@
+use crate::config::env_compat;
 use crate::config::paths::Paths;
 use crate::config::GooseMode;
 use crate::providers::private_file::{private_file_target_path, write_private_file};
@@ -29,7 +30,9 @@ fn secrets_lock_path(path: &Path) -> PathBuf {
 }
 
 #[cfg(feature = "system-keyring")]
-const KEYRING_SERVICE: &str = "goose";
+const KEYRING_SERVICE: &str = "hatboo";
+#[cfg(feature = "system-keyring")]
+const LEGACY_KEYRING_SERVICE: &str = "goose";
 #[cfg(feature = "system-keyring")]
 const KEYRING_USERNAME: &str = "secrets";
 pub const CONFIG_YAML_NAME: &str = "config.yaml";
@@ -116,7 +119,7 @@ impl From<keyring::Error> for ConfigError {
 /// checking for environment overrides. e.g. openai_api_key will check for an
 /// environment variable OPENAI_API_KEY
 ///
-/// For goose-specific configuration, consider prefixing with "goose_" to avoid conflicts.
+/// For Hatboo-specific configuration, consider prefixing with "HATBOO_" to avoid conflicts.
 pub struct Config {
     /// Ordered list of config files to load and merge.
     /// Later entries take precedence over earlier ones.
@@ -152,7 +155,25 @@ pub(crate) enum SecretUpdate<V, R> {
 static GLOBAL_CONFIG: OnceCell<Config> = OnceCell::new();
 
 #[cfg(test)]
-pub(crate) const TEST_SYSTEM_CONFIG_PATH_ENV: &str = "GOOSE_TEST_SYSTEM_CONFIG_PATH";
+pub(crate) const TEST_SYSTEM_CONFIG_PATH_ENV: &str = "HATBOO_TEST_SYSTEM_CONFIG_PATH";
+
+/// Maps a legacy `GOOSE_*` config key to its canonical `HATBOO_*` spelling and
+/// vice versa, so both names resolve to the same value during the transition.
+fn alias_key(key: &str) -> Option<String> {
+    env_compat::canonical_name(key).or_else(|| env_compat::legacy_name(key))
+}
+
+/// Canonical key used for writes: `GOOSE_X` becomes `HATBOO_X`.
+fn canonical_key(key: &str) -> String {
+    env_compat::canonical_name(key).unwrap_or_else(|| key.to_string())
+}
+
+/// Looks up a key in a merged mapping, accepting either prefix.
+fn mapping_get_aliased<'a>(values: &'a Mapping, key: &str) -> Option<&'a serde_yaml::Value> {
+    values
+        .get(key)
+        .or_else(|| alias_key(key).and_then(|alias| values.get(alias.as_str())))
+}
 
 fn system_config_path() -> PathBuf {
     #[cfg(test)]
@@ -162,18 +183,35 @@ fn system_config_path() -> PathBuf {
 
     #[cfg(unix)]
     {
-        PathBuf::from("/etc/goose/config.yaml")
+        let canonical = PathBuf::from("/etc/hatboo/config.yaml");
+        if canonical.exists() {
+            return canonical;
+        }
+        let legacy = PathBuf::from("/etc/goose/config.yaml");
+        if legacy.exists() {
+            return legacy;
+        }
+        canonical
     }
     #[cfg(windows)]
     {
-        env::var("PROGRAMDATA")
-            .map(|d| PathBuf::from(d).join("goose").join("config.yaml"))
-            .unwrap_or_else(|_| PathBuf::from(r"C:\ProgramData\goose\config.yaml"))
+        let program_data = env::var("PROGRAMDATA")
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| PathBuf::from(r"C:\ProgramData"));
+        let canonical = program_data.join("hatboo").join("config.yaml");
+        if canonical.exists() {
+            return canonical;
+        }
+        let legacy = program_data.join("goose").join("config.yaml");
+        if legacy.exists() {
+            return legacy;
+        }
+        canonical
     }
 }
 
 fn additional_config_paths_from_env() -> Vec<PathBuf> {
-    env::var_os("GOOSE_ADDITIONAL_CONFIG_FILES")
+    env_compat::var_os_for_key("GOOSE_ADDITIONAL_CONFIG_FILES")
         .map(|value| env::split_paths(&value).collect())
         .unwrap_or_default()
 }
@@ -216,7 +254,7 @@ impl Default for Config {
             generation: AtomicU64::new(0),
         };
 
-        let keyring_disabled = env::var("GOOSE_DISABLE_KEYRING").is_ok()
+        let keyring_disabled = env_compat::var_for_key("GOOSE_DISABLE_KEYRING").is_ok()
             || no_secrets_config
                 .get_param::<serde_yaml::Value>("GOOSE_DISABLE_KEYRING")
                 .is_ok_and(|v| keyring_disabled_value(&v));
@@ -380,7 +418,7 @@ fn keyring_disabled_in_config(config_path: &Path) -> bool {
     std::fs::read_to_string(config_path)
         .ok()
         .and_then(|s| parse_yaml_content(&s).ok())
-        .and_then(|m| m.get("GOOSE_DISABLE_KEYRING").map(keyring_disabled_value))
+        .and_then(|m| mapping_get_aliased(&m, "GOOSE_DISABLE_KEYRING").map(keyring_disabled_value))
         .unwrap_or(false)
 }
 
@@ -433,8 +471,8 @@ impl Config {
     /// to manage multiple configuration files.
     pub fn new<P: AsRef<Path>>(config_path: P, service: &str) -> Result<Self, ConfigError> {
         let config_path = config_path.as_ref().to_path_buf();
-        let keyring_disabled =
-            env::var("GOOSE_DISABLE_KEYRING").is_ok() || keyring_disabled_in_config(&config_path);
+        let keyring_disabled = env_compat::var_for_key("GOOSE_DISABLE_KEYRING").is_ok()
+            || keyring_disabled_in_config(&config_path);
         let config_dir = config_path
             .parent()
             .map(Path::to_path_buf)
@@ -772,14 +810,13 @@ impl Config {
     /// - There is an error reading the config file
     pub fn get_param<T: for<'de> Deserialize<'de>>(&self, key: &str) -> Result<T, ConfigError> {
         let env_key = key.to_uppercase();
-        if let Ok(val) = env::var(&env_key) {
+        if let Ok(val) = env_compat::var_for_key(&env_key) {
             let value = Self::parse_env_value(&val)?;
             return Ok(serde_json::from_value(value)?);
         }
 
         let values = self.load()?;
-        let value = values
-            .get(key)
+        let value = mapping_get_aliased(&values, key)
             .ok_or_else(|| ConfigError::NotFound(key.to_string()))?;
 
         match serde_yaml::from_value(value.clone()) {
@@ -801,12 +838,12 @@ impl Config {
         key: &str,
     ) -> Result<T, ConfigError> {
         let env_key = key.to_uppercase();
-        match env::var(&env_key) {
+        match env_compat::var_for_key(&env_key) {
             Ok(value) => Ok(serde_json::from_value(Self::parse_env_value(&value)?)?),
             Err(env::VarError::NotPresent) => {
-                let value = self
-                    .load_strict()?
-                    .remove(key)
+                let values = self.load_strict()?;
+                let value = mapping_get_aliased(&values, key)
+                    .cloned()
                     .ok_or_else(|| ConfigError::NotFound(key.to_string()))?;
                 Ok(serde_yaml::from_value(value)?)
             }
@@ -822,7 +859,7 @@ impl Config {
     ) -> Result<Vec<T>, ConfigError> {
         let mut source_values = Vec::new();
         let env_key = key.to_uppercase();
-        if let Some(value) = env::var_os(&env_key) {
+        if let Some(value) = env_compat::var_os_for_key(&env_key) {
             let value = value.into_string().map_err(|_| {
                 ConfigError::DeserializeError(format!(
                     "environment variable {env_key} is not valid UTF-8"
@@ -839,7 +876,7 @@ impl Config {
             };
             let mut values = parse_yaml_content(&content)?;
             crate::config::migrations::run_read_migrations(&mut values);
-            let Some(value) = values.get(key) else {
+            let Some(value) = mapping_get_aliased(&values, key) else {
                 continue;
             };
             source_values.push(serde_yaml::from_value(value.clone())?);
@@ -856,13 +893,13 @@ impl Config {
         F: FnOnce(T) -> V,
     {
         let _guard = self.guard.lock().unwrap();
+        let key = canonical_key(key);
         let mut values = self.load_write_config()?;
-        let current: T = values
-            .get(key)
+        let current: T = mapping_get_aliased(&values, &key)
             .and_then(|v| serde_yaml::from_value(v.clone()).ok())
             .unwrap_or_default();
         let updated = f(current);
-        values.insert(serde_yaml::to_value(key)?, serde_yaml::to_value(updated)?);
+        values.insert(serde_yaml::to_value(&key)?, serde_yaml::to_value(updated)?);
         self.save_values(&values)
     }
 
@@ -896,8 +933,9 @@ impl Config {
     /// - There is an error serializing the value
     pub fn set_param<V: Serialize>(&self, key: &str, value: V) -> Result<(), ConfigError> {
         let _guard = self.guard.lock().unwrap();
+        let key = canonical_key(key);
         let mut values = self.load_write_config()?;
-        values.insert(serde_yaml::to_value(key)?, serde_yaml::to_value(value)?);
+        values.insert(serde_yaml::to_value(&key)?, serde_yaml::to_value(value)?);
         self.save_values(&values)
     }
 
@@ -910,7 +948,8 @@ impl Config {
         let _guard = self.guard.lock().unwrap();
         let mut values = self.load_write_config()?;
         for (key, value) in updates {
-            values.insert(serde_yaml::to_value(key)?, serde_yaml::to_value(value)?);
+            let key = canonical_key(key);
+            values.insert(serde_yaml::to_value(&key)?, serde_yaml::to_value(value)?);
         }
         self.save_values(&values)
     }
@@ -933,7 +972,11 @@ impl Config {
         let _guard = self.guard.lock().unwrap();
 
         let mut values = self.load_write_config()?;
-        values.shift_remove(key);
+        values.shift_remove(serde_yaml::Value::String(key.to_string()));
+        values.shift_remove(serde_yaml::Value::String(canonical_key(key)));
+        if let Some(alias) = alias_key(key) {
+            values.shift_remove(serde_yaml::Value::String(alias));
+        }
 
         self.save_values(&values)
     }
@@ -957,7 +1000,7 @@ impl Config {
     pub fn get_secret<T: for<'de> Deserialize<'de>>(&self, key: &str) -> Result<T, ConfigError> {
         // First check environment variables (convert to uppercase)
         let env_key = key.to_uppercase();
-        if let Ok(val) = env::var(&env_key) {
+        if let Ok(val) = env_compat::var_for_key(&env_key) {
             let value = Self::parse_env_value(&val)?;
             return Ok(serde_json::from_value(value)?);
         }
@@ -976,7 +1019,7 @@ impl Config {
         &self,
         key: &str,
     ) -> Result<T, ConfigError> {
-        if let Ok(val) = env::var(key.to_uppercase()) {
+        if let Ok(val) = env_compat::var_for_key(&key.to_uppercase()) {
             return Ok(serde_json::from_value(Self::parse_env_value(&val)?)?);
         }
         let value = self
@@ -992,10 +1035,11 @@ impl Config {
         primary: &str,
         maybe_secret: &[&str],
     ) -> Result<HashMap<String, String>, ConfigError> {
-        let use_env = env::var(primary.to_uppercase()).is_ok();
+        let use_env = env_compat::var_for_key(&primary.to_uppercase()).is_ok();
         let get_value = |key: &str| -> Result<String, ConfigError> {
             if use_env {
-                env::var(key.to_uppercase()).map_err(|_| ConfigError::NotFound(key.to_string()))
+                env_compat::var_for_key(&key.to_uppercase())
+                    .map_err(|_| ConfigError::NotFound(key.to_string()))
             } else {
                 self.get_secret(key)
             }
@@ -1015,8 +1059,22 @@ impl Config {
         match &self.secrets {
             #[cfg(feature = "system-keyring")]
             SecretStorage::Keyring { service } => {
-                let result =
+                let mut result =
                     self.handle_keyring_operation(|entry| entry.get_password(), service, None);
+
+                // Secrets stored before the rebrand live under the legacy
+                // "goose" service. Read them once so nothing is orphaned.
+                if service != LEGACY_KEYRING_SERVICE
+                    && matches!(&result, Err(ConfigError::KeyringError(message))
+                        if message.contains("No entry found")
+                            || message.contains("No matching entry found"))
+                {
+                    result = self.handle_keyring_operation(
+                        |entry| entry.get_password(),
+                        LEGACY_KEYRING_SERVICE,
+                        None,
+                    );
+                }
 
                 match result {
                     Ok(content) => Ok(serde_json::from_str(&content)?),
@@ -1280,6 +1338,7 @@ impl Config {
         fallback_values: Option<&HashMap<String, Value>>,
     ) -> Result<T, ConfigError> {
         if self.is_keyring_availability_error(&keyring_err.to_string()) {
+            std::env::set_var("HATBOO_DISABLE_KEYRING", "1");
             std::env::set_var("GOOSE_DISABLE_KEYRING", "1");
             tracing::warn!("Keyring unavailable. Using file storage for secrets.");
 
@@ -2981,12 +3040,12 @@ extensions:
         let _guard = env_lock::lock_env([("GOOSE_DOCS_ROOT", None::<&str>)]);
         let config = new_test_config();
         config
-            .set_param("GOOSE_DOCS_ROOT", "/tmp/goose-docs")
+            .set_param("GOOSE_DOCS_ROOT", "/tmp/hatboo-docs")
             .unwrap();
 
         assert_eq!(
             config.get_goose_docs_root().unwrap(),
-            Some("/tmp/goose-docs".to_string())
+            Some("/tmp/hatboo-docs".to_string())
         );
     }
 

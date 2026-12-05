@@ -210,7 +210,7 @@ async fn resume_saved_provider_session(
 }
 
 pub(super) const DEFAULT_PROVIDER_ID: &str = "goose";
-pub(super) const DEFAULT_PROVIDER_LABEL: &str = "Goose (Default)";
+pub(super) const DEFAULT_PROVIDER_LABEL: &str = "Hatboo (Default)";
 const PROVIDER_CONFIG_STATUS_CHECK_CONCURRENCY: usize = 16;
 
 /// In-memory state for an active ACP session.
@@ -289,7 +289,7 @@ pub struct AcpConnectionOptions {
     pub live_voice: Arc<LiveVoiceService>,
 }
 
-/// What a `goose serve` process's services run with; one is shared by every connection.
+/// What a `hatboo serve` process's services run with; one is shared by every connection.
 pub fn acp_services_config(
     session_manager: Arc<SessionManager>,
     config_dir: std::path::PathBuf,
@@ -1824,11 +1824,11 @@ impl AcpConnection {
             .mcp_capabilities(McpCapabilities::new().http(true))
             .meta(agent_capabilities_meta());
         Ok(InitializeResponse::new(ProtocolVersion::LATEST)
-            .agent_info(Implementation::new("goose", env!("CARGO_PKG_VERSION")))
+            .agent_info(Implementation::new("hatboo", env!("CARGO_PKG_VERSION")))
             .agent_capabilities(capabilities)
             .auth_methods(vec![AuthMethod::Agent(
                 AuthMethodAgent::new("goose-provider", "Configure Provider")
-                    .description("Run `goose configure` to set up your AI provider and API key"),
+                    .description("Run `hatboo configure` to set up your AI provider and API key"),
             )]))
     }
 
@@ -2659,7 +2659,7 @@ where
 
         SacpAgent
             .builder()
-            .name("goose-acp")
+            .name("hatboo-acp")
             .with_handler(handler)
             .connect_to(ByteStreams::new(write, read))
             .await?;
@@ -2691,7 +2691,7 @@ impl agent_client_protocol::ConnectTo<Client> for LazyAcpConnection {
         let handler = AcpConnectionHandler { connection };
         SacpAgent
             .builder()
-            .name("goose-acp")
+            .name("hatboo-acp")
             .with_handler(handler)
             .connect_to(client)
             .await

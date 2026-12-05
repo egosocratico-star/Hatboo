@@ -7,7 +7,7 @@ use crate::agents::tool_execution::ToolCallContext;
 use crate::config::paths::Paths;
 use crate::conversation::message::Message;
 use crate::hatboo_apps::McpAppResource;
-use crate::hatboo_apps::{GooseApp, McpAppCache, WindowProps};
+use crate::hatboo_apps::{HatbooApp, McpAppCache, WindowProps};
 use crate::prompt_template::render_template;
 use crate::providers::base::{Provider, ProviderUsage};
 use async_trait::async_trait;
@@ -170,7 +170,7 @@ impl AppsManagerClient {
         let clock_path = self.apps_dir.join(format!("{CLOCK_APP_NAME}.html"));
         if !clock_path.exists() {
             // Parse and save the default clock app
-            let clock_app = GooseApp::from_html(CLOCK_HTML)?;
+            let clock_app = HatbooApp::from_html(CLOCK_HTML)?;
             self.save_app(&clock_app)?;
         }
 
@@ -198,19 +198,19 @@ impl AppsManagerClient {
         Ok(apps)
     }
 
-    fn load_app(&self, name: &str) -> Result<GooseApp, String> {
+    fn load_app(&self, name: &str) -> Result<HatbooApp, String> {
         let path = self.app_path(name)?;
         if name == CLOCK_APP_NAME {
-            return GooseApp::from_html(CLOCK_HTML);
+            return HatbooApp::from_html(CLOCK_HTML);
         }
 
         let html =
             fs::read_to_string(&path).map_err(|e| format!("Failed to read app file: {}", e))?;
 
-        GooseApp::from_html(&html)
+        HatbooApp::from_html(&html)
     }
 
-    fn load_editable_app(&self, name: &str) -> Result<GooseApp, String> {
+    fn load_editable_app(&self, name: &str) -> Result<HatbooApp, String> {
         if name == CLOCK_APP_NAME {
             return Err(format!("Cannot modify bundled default app '{name}'"));
         }
@@ -224,7 +224,7 @@ impl AppsManagerClient {
         Ok(app)
     }
 
-    fn save_app(&self, app: &GooseApp) -> Result<(), String> {
+    fn save_app(&self, app: &HatbooApp) -> Result<(), String> {
         let path = self.app_path(&app.resource.name)?;
 
         let html_content = app.to_html()?;
@@ -290,7 +290,7 @@ impl AppsManagerClient {
     fn create_app_content_tool() -> rmcp::model::Tool {
         rmcp::model::Tool::new(
             "create_app_content".to_string(),
-            "Generate content for a new Goose app. Returns the HTML code, app name, description, and window properties.".to_string(),
+            "Generate content for a new Hatboo app. Returns the HTML code, app name, description, and window properties.".to_string(),
             Self::schema::<CreateAppContentResponse>(),
         )
     }
@@ -298,7 +298,7 @@ impl AppsManagerClient {
     fn update_app_content_tool() -> rmcp::model::Tool {
         rmcp::model::Tool::new(
             "update_app_content".to_string(),
-            "Generate updated content for an existing Goose app. Returns the improved HTML code, updated description, and optionally updated window properties.".to_string(),
+            "Generate updated content for an existing Hatboo app. Returns the improved HTML code, updated description, and optionally updated window properties.".to_string(),
             Self::schema::<UpdateAppContentResponse>(),
         )
     }
@@ -460,7 +460,7 @@ impl AppsManagerClient {
             ));
         }
 
-        let app = GooseApp {
+        let app = HatbooApp {
             resource: McpAppResource {
                 uri: format!("ui://apps/{}", content.name),
                 name: content.name.clone(),
@@ -569,12 +569,12 @@ impl PlatformExtension for AppsManagerClient {
         let tools = vec![
             McpTool::new(
                 "list_apps".to_string(),
-                "List all available Goose apps with their names and descriptions. Use this to see what apps exist before creating or modifying apps.".to_string(),
+                "List all available Hatboo apps with their names and descriptions. Use this to see what apps exist before creating or modifying apps.".to_string(),
                 schema::<ListAppsParams>(),
             ),
             model_only_tool(McpTool::new(
                 "create_app".to_string(),
-                "Create a new Goose app based on a description or PRD. The extension will use an LLM to generate the HTML/CSS/JavaScript. Apps are sandboxed and run in standalone windows.".to_string(),
+                "Create a new Hatboo app based on a description or PRD. The extension will use an LLM to generate the HTML/CSS/JavaScript. Apps are sandboxed and run in standalone windows.".to_string(),
                 schema::<CreateAppParams>(),
             )),
             model_only_tool(McpTool::new(
@@ -813,8 +813,8 @@ mod tests {
         }
     }
 
-    fn test_app(name: &str) -> GooseApp {
-        GooseApp {
+    fn test_app(name: &str) -> HatbooApp {
+        HatbooApp {
             resource: McpAppResource {
                 uri: format!("ui://apps/{name}"),
                 name: name.to_string(),
@@ -1003,7 +1003,7 @@ mod tests {
         let error = client.delete_app("clock").unwrap_err();
         assert_eq!(error, "Cannot modify bundled default app 'clock'");
         assert!(client.apps_dir.join("clock.html").exists());
-        let compiled_clock = GooseApp::from_html(CLOCK_HTML).unwrap();
+        let compiled_clock = HatbooApp::from_html(CLOCK_HTML).unwrap();
         let loaded_clock = client.load_app("clock").unwrap();
         assert_eq!(loaded_clock.resource.name, compiled_clock.resource.name);
         assert_eq!(loaded_clock.resource.uri, compiled_clock.resource.uri);

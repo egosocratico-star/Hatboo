@@ -202,51 +202,60 @@ fn list_dir_children(dir: &Path) -> Vec<(String, PathBuf)> {
 
 fn load_all_settings(project_root: Option<&Path>) -> Vec<(SettingsScope, PluginSettings)> {
     let mut paths: Vec<(SettingsScope, PathBuf)> = Vec::new();
-    if let Some(path) = user_settings_path() {
+    for path in user_settings_paths() {
         paths.push((SettingsScope::User, path));
     }
     if let Some(root) = project_root {
-        paths.push((SettingsScope::Project, project_settings_path(root, false)));
-        paths.push((SettingsScope::Local, project_settings_path(root, true)));
+        for path in project_settings_paths(root, false) {
+            paths.push((SettingsScope::Project, path));
+        }
+        for path in project_settings_paths(root, true) {
+            paths.push((SettingsScope::Local, path));
+        }
     }
 
-    paths
-        .into_iter()
-        .filter_map(|(scope, path)| match read_settings(&path) {
-            Ok(Some(s)) => Some((scope, s)),
-            Ok(None) => None,
+    let mut merged: Vec<(SettingsScope, PluginSettings)> = Vec::new();
+    for (scope, path) in paths {
+        let settings = match read_settings(&path) {
+            Ok(Some(settings)) => settings,
+            Ok(None) => continue,
             Err(e) => {
                 tracing::warn!(path = %path.display(), error = %e, "Failed to read plugin settings");
-                None
+                continue;
             }
-        })
-        .collect()
-}
-
-fn user_settings_path() -> Option<PathBuf> {
-    if let Some(path_root) = Paths::path_root() {
-        return Some(
-            path_root
-                .join(".config")
-                .join("goose")
-                .join("settings.json"),
-        );
+        };
+        if let Some((_, existing)) = merged.iter_mut().find(|(s, _)| *s == scope) {
+            existing.enabled.extend(settings.enabled);
+            existing.disabled.extend(settings.disabled);
+        } else {
+            merged.push((scope, settings));
+        }
     }
-    Some(
-        dirs::home_dir()?
-            .join(".config")
-            .join("goose")
-            .join("settings.json"),
-    )
+    merged
 }
 
-fn project_settings_path(project_root: &Path, local: bool) -> PathBuf {
+/// Canonical Hatboo plugin settings first, then the legacy Goose location.
+fn user_settings_paths() -> Vec<PathBuf> {
+    let base = Paths::path_root().or_else(dirs::home_dir);
+    let Some(base) = base else {
+        return Vec::new();
+    };
+    vec![
+        base.join(".config").join("hatboo").join("settings.json"),
+        base.join(".config").join("goose").join("settings.json"),
+    ]
+}
+
+fn project_settings_paths(project_root: &Path, local: bool) -> Vec<PathBuf> {
     let file = if local {
         "settings.local.json"
     } else {
         "settings.json"
     };
-    project_root.join(".config").join("goose").join(file)
+    vec![
+        project_root.join(".config").join("hatboo").join(file),
+        project_root.join(".config").join("goose").join(file),
+    ]
 }
 
 fn read_settings(path: &Path) -> anyhow::Result<Option<PluginSettings>> {
@@ -283,7 +292,7 @@ mod tests {
     }
 
     fn test_config(dir: &Path) -> Config {
-        Config::new(dir.join("config.yaml"), "goose-discovery-test").unwrap()
+        Config::new(dir.join("config.yaml"), "hatboo-discovery-test").unwrap()
     }
 
     fn discover_with_config(project: &Path, config: &Config) -> Vec<DiscoveredPlugin> {

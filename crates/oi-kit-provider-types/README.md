@@ -1,7 +1,7 @@
 # oi-kit-provider-types
 
 The provider contract and the conversation types that flow through it. This is the
-crate to depend on if you want to implement a provider, or to work with goose
+crate to depend on if you want to implement a provider, or to work with Hatboo
 messages without pulling in the whole agent.
 
 Provider implementations live in [`oi-kit-providers`](../oi-kit-providers), which

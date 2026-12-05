@@ -226,7 +226,7 @@ pub struct HookContext {
     pub event: String,
     pub session_id: String,
     pub matcher_context: Option<String>,
-    /// Stable identifier for one tool call, the same value goose records as
+    /// Stable identifier for one tool call, the same value Hatboo records as
     /// `gen_ai.tool.call.id`. Correlates the pre and post events of a single
     /// call, which tool name plus input cannot do when a call repeats.
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -15,7 +15,7 @@ pub fn setup_logging(name: Option<&str>) -> &'static Result<()> {
         let config = hatboo::logging::LoggingConfig {
             component: "cli",
             name,
-            extra_directives: &["goose_cli=info"],
+            extra_directives: &["hatboo=info"],
             console: false,
             json: true,
         };
@@ -110,7 +110,7 @@ mod tests {
         let config = hatboo::logging::LoggingConfig {
             component: "cli-test",
             name: None,
-            extra_directives: &["goose_cli=info"],
+            extra_directives: &["hatboo=info"],
             console: false,
             json: true,
         };

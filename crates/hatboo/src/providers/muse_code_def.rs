@@ -36,7 +36,7 @@ pub const MUSE_CODE_API_HOST: &str = "https://api.meta.ai";
 pub const MUSE_CODE_AUTH_HOST: &str = "https://auth.meta.com";
 pub const MUSE_CODE_CLIENT_ID: &str = "1031625952748946";
 const MUSE_CODE_DOC_URL: &str = "https://ai.developer.meta.com/docs/muse-code/subscriptions";
-const MUSE_CODE_USER_AGENT: &str = "goose-muse-code";
+const MUSE_CODE_USER_AGENT: &str = "hatboo-muse-code";
 
 const MUSE_CODE_KNOWN_MODELS: &[&str] = &[
     "muse-spark-1.3",
@@ -585,9 +585,9 @@ impl ProviderDescriptor for MuseCodeProviderDef {
             ],
         )
         .with_setup_steps(vec![
-            "Run `goose configure` and select 'Meta Muse Code'",
+            "Run `hatboo configure` and select 'Meta Muse Code'",
             "A browser window will open — sign in to Meta and confirm the displayed code",
-            "Once authorized, Goose will save your token automatically",
+            "Once authorized, Hatboo will save your token automatically",
         ])
         .with_setup(
             crate::providers::catalog::ProviderSetupMetadata::new(

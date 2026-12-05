@@ -16,20 +16,42 @@ impl Paths {
                 DirType::AgentsHome => base.join(".agents"),
             }
         } else {
-            // NOTE: "Block" is kept here for backwards compatibility with existing
-            // user config/data directories (e.g. ~/Library/Application Support/Block/goose/).
-            // Changing this would orphan existing installations.
+            // Hatboo directories are canonical. Installations that still only have
+            // the legacy Goose tree keep using it until the migration in the
+            // hatboo crate copies it over.
             let strategy = choose_app_strategy(AppStrategyArgs {
+                top_level_domain: "Hatboo".to_string(),
+                author: "Hatboo".to_string(),
+                app_name: "hatboo".to_string(),
+            })
+            .expect("hatboo requires a home dir");
+            let legacy = choose_app_strategy(AppStrategyArgs {
                 top_level_domain: "Block".to_string(),
                 author: "Block".to_string(),
                 app_name: "goose".to_string(),
             })
-            .expect("goose requires a home dir");
+            .ok();
+
+            let prefer_legacy = |canonical: PathBuf, legacy: Option<PathBuf>| match legacy {
+                Some(path) if !canonical.exists() && path.exists() => path,
+                _ => canonical,
+            };
 
             match dir_type {
-                DirType::Config => strategy.config_dir(),
-                DirType::Data => strategy.data_dir(),
-                DirType::State => strategy.state_dir().unwrap_or(strategy.data_dir()),
+                DirType::Config => prefer_legacy(
+                    strategy.config_dir(),
+                    legacy.as_ref().map(|legacy| legacy.config_dir()),
+                ),
+                DirType::Data => prefer_legacy(
+                    strategy.data_dir(),
+                    legacy.as_ref().map(|legacy| legacy.data_dir()),
+                ),
+                DirType::State => prefer_legacy(
+                    strategy.state_dir().unwrap_or(strategy.data_dir()),
+                    legacy
+                        .as_ref()
+                        .map(|legacy| legacy.state_dir().unwrap_or(legacy.data_dir())),
+                ),
                 DirType::Plugins => strategy.home_dir().join(".agents").join("plugins"),
                 DirType::Agents => strategy.home_dir().join(".agents").join("agents"),
                 DirType::AgentsHome => strategy.home_dir().join(".agents"),
@@ -38,7 +60,9 @@ impl Paths {
     }
 
     fn path_root() -> Option<PathBuf> {
-        Self::validated_path_root(std::env::var_os("GOOSE_PATH_ROOT"))
+        Self::validated_path_root(
+            std::env::var_os("HATBOO_PATH_ROOT").or_else(|| std::env::var_os("GOOSE_PATH_ROOT")),
+        )
     }
 
     fn validated_path_root(value: Option<OsString>) -> Option<PathBuf> {

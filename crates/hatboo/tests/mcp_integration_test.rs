@@ -911,13 +911,13 @@ async fn test_replayed_session(
     // absolute path (relative paths are not convertible to a `file://` URL) and
     // it must be stable across machines, otherwise playback compares a recorded
     // path against whatever cwd the test happens to run in.
-    const TEST_WORKING_DIR: &str = "/tmp/goose_test";
+    const TEST_WORKING_DIR: &str = "/tmp/hatboo_test";
     fs::create_dir_all(TEST_WORKING_DIR).ok();
 
     let _env = env_lock::lock_env([("GOOSE_WORKING_DIR", Some(TEST_WORKING_DIR))]);
 
     // Setup test file for developer extension tests
-    let test_file_path = "/tmp/goose_test/goose.txt";
+    let test_file_path = "/tmp/hatboo_test/goose.txt";
     fs::write(test_file_path, "# goose\n").ok();
     let replay_file_name = command
         .iter()

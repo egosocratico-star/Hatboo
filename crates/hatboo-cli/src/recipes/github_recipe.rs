@@ -428,7 +428,7 @@ mod tests {
 
     #[test]
     fn local_repo_path_includes_owner_to_avoid_collisions() {
-        let parent = Path::new("goose-recipes");
+        let parent = Path::new("hatboo-recipes");
         let first = get_local_repo_path(parent, "owner-one/shared").unwrap();
         let second = get_local_repo_path(parent, "owner-two/shared").unwrap();
 
@@ -475,7 +475,7 @@ mod tests {
 
     #[test]
     fn temp_child_name_keeps_recipe_downloads_under_temp_dir() {
-        let parent = Path::new("goose-recipes");
+        let parent = Path::new("hatboo-recipes");
         let child = temp_child_name("../outside").unwrap();
         let output_dir = parent.join(&child);
 
@@ -485,7 +485,7 @@ mod tests {
 
     #[test]
     fn temp_child_path_rejects_reserved_components() {
-        let parent = Path::new("goose-recipes");
+        let parent = Path::new("hatboo-recipes");
 
         for name in [
             ".",
@@ -505,7 +505,7 @@ mod tests {
 
     #[test]
     fn temp_child_path_preserves_safe_recipe_names() {
-        let parent = Path::new("goose-recipes");
+        let parent = Path::new("hatboo-recipes");
 
         for (name, child) in [
             ("daily-report", "daily-report"),

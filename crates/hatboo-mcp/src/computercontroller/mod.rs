@@ -229,7 +229,7 @@ pub struct ComputerControllerServer {
 // only the owner can open keeps them away from other users of a shared temporary root.
 fn private_fallback_cache_dir() -> anyhow::Result<tempfile::TempDir> {
     let mut builder = tempfile::Builder::new();
-    builder.prefix("goose-computer-controller-");
+    builder.prefix("hatboo-computer-controller-");
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -248,8 +248,8 @@ impl Default for ComputerControllerServer {
 impl ComputerControllerServer {
     pub fn new() -> Self {
         // choose_app_strategy().cache_dir()
-        // - macOS/Linux: ~/.cache/goose/computer_controller/
-        // - Windows:     ~\AppData\Local\Block\goose\cache\computer_controller\
+        // - macOS/Linux: ~/.cache/hatboo/computer_controller/
+        // - Windows:     under the Hatboo app cache directory\computer_controller\
         let app_cache_dir = choose_app_strategy(crate::APP_STRATEGY.clone())
             .map(|strategy| strategy.in_cache_dir("computer_controller"));
         let (cache_dir, fallback_cache_dir) = match app_cache_dir {
@@ -901,7 +901,7 @@ impl ServerHandler for ComputerControllerServer {
     fn get_info(&self) -> ServerConfig {
         InitializeResult::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new(
-                "goose-computercontroller",
+                "hatboo-computercontroller",
                 env!("CARGO_PKG_VERSION"),
             ))
             .with_instructions(self.instructions.clone())

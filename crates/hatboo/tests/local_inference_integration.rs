@@ -2,7 +2,7 @@
 //!
 //! These tests require a downloaded GGUF model and are ignored by default.
 //! Download a model first:
-//!   goose local-models download bartowski/Llama-3.2-1B-Instruct-GGUF:Q4_K_M
+//!   hatboo local-models download bartowski/Llama-3.2-1B-Instruct-GGUF:Q4_K_M
 //!
 //! Run with the default model:
 //!   cargo test -p goose --test local_inference_integration -- --ignored
@@ -76,7 +76,7 @@ async fn test_local_inference_large_prompt() {
         .expect("provider creation should succeed");
 
     // Build a large prompt (~3500 tokens) to exercise prefill performance
-    let padding = "You are Goose, a highly capable AI assistant.\n".repeat(80);
+    let padding = "You are Hatboo, a highly capable AI assistant.\n".repeat(80);
     let prompt = format!("{padding}\nNow answer this: what is the capital of Moldova?");
     let messages = vec![Message::user().with_text(&prompt)];
 

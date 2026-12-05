@@ -286,7 +286,7 @@ fn acp_catalog_and_custom_provider_methods_use_core_provider_store() {
             .join(format!("{provider_id}.json"));
         assert!(
             custom_provider_path.exists(),
-            "custom provider should be saved in Goose's declarative provider store"
+            "custom provider should be saved in Hatboo's declarative provider store"
         );
         #[cfg(unix)]
         {

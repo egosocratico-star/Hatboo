@@ -8,10 +8,14 @@ const EXTENSIONS_CONFIG_KEY: &str = "extensions";
 const PROVIDERS_CONFIG_KEY: &str = "providers";
 const ACTIVE_PROVIDER_KEY: &str = "active_provider";
 
+const LEGACY_KEY_PREFIX: &str = "GOOSE_";
+const CANONICAL_KEY_PREFIX: &str = "HATBOO_";
+
 pub fn run_migrations(config: &mut Mapping) -> bool {
     let mut changed = false;
     changed |= migrate_platform_extensions(config);
     changed |= migrate_provider_config(config);
+    changed |= migrate_legacy_config_keys(config);
     changed
 }
 
@@ -20,6 +24,51 @@ pub fn run_migrations(config: &mut Mapping) -> bool {
 /// `get_param()` callers may still look up directly.
 pub fn run_read_migrations(config: &mut Mapping) {
     migrate_platform_extensions(config);
+    migrate_legacy_config_keys(config);
+}
+
+/// Renames persisted `GOOSE_*` keys to their canonical `HATBOO_*` spelling.
+///
+/// `GOOSE_PROVIDER` and `GOOSE_MODEL` are skipped because
+/// [`migrate_provider_config`] owns them and converts them into the structured
+/// `providers:` block. A canonical key that already exists always wins.
+fn migrate_legacy_config_keys(config: &mut Mapping) -> bool {
+    let renames: Vec<(String, String)> = config
+        .keys()
+        .filter_map(|key| key.as_str())
+        .filter(|key| key.starts_with(LEGACY_KEY_PREFIX))
+        .filter(|key| *key != "GOOSE_PROVIDER" && *key != "GOOSE_MODEL")
+        .map(|key| {
+            let rest = key.trim_start_matches(LEGACY_KEY_PREFIX);
+            (key.to_string(), format!("{CANONICAL_KEY_PREFIX}{rest}"))
+        })
+        .collect();
+
+    let mut changed = false;
+    for (legacy, canonical) in renames {
+        let legacy_key = serde_yaml::Value::String(legacy);
+        let canonical_key = serde_yaml::Value::String(canonical);
+        if let Some(value) = config.shift_remove(&legacy_key) {
+            if !config.contains_key(&canonical_key) {
+                config.insert(canonical_key, value);
+            }
+            changed = true;
+        }
+    }
+    changed
+}
+
+/// Reads a legacy flat provider key, accepting either prefix.
+fn flat_provider_value(config: &Mapping, suffix: &str) -> Option<String> {
+    for prefix in [LEGACY_KEY_PREFIX, CANONICAL_KEY_PREFIX] {
+        if let Some(value) = config
+            .get(serde_yaml::Value::String(format!("{prefix}{suffix}")))
+            .and_then(|v| v.as_str())
+        {
+            return Some(value.to_string());
+        }
+    }
+    None
 }
 
 fn read_enabled_field(value: &serde_yaml::Value) -> Option<bool> {
@@ -142,7 +191,11 @@ fn cleanup_legacy_provider_keys(config: &mut Mapping) -> bool {
         .filter(|k| {
             k.as_str()
                 .map(|s| {
-                    s == "GOOSE_PROVIDER" || s == "GOOSE_MODEL" || s.ends_with(configured_suffix)
+                    s == "GOOSE_PROVIDER"
+                        || s == "GOOSE_MODEL"
+                        || s == "HATBOO_PROVIDER"
+                        || s == "HATBOO_MODEL"
+                        || s.ends_with(configured_suffix)
                 })
                 .unwrap_or(false)
         })
@@ -189,27 +242,16 @@ fn migrate_provider_config(config: &mut Mapping) -> bool {
     if config.contains_key(&providers_key) {
         let ap_key = serde_yaml::Value::String(ACTIVE_PROVIDER_KEY.to_string());
         if !config.contains_key(&ap_key) {
-            if let Some(legacy) = config
-                .get(serde_yaml::Value::String("GOOSE_PROVIDER".to_string()))
-                .and_then(|v| v.as_str())
-            {
-                config.insert(ap_key, serde_yaml::Value::String(legacy.to_string()));
+            if let Some(legacy) = flat_provider_value(config, "PROVIDER") {
+                config.insert(ap_key, serde_yaml::Value::String(legacy));
             }
         }
         return cleanup_legacy_provider_keys(config);
     }
 
     // Read the old flat keys, if present.
-    let active_provider = config
-        .get(serde_yaml::Value::String("GOOSE_PROVIDER".to_string()))
-        .and_then(|v| v.as_str())
-        .map(|s| s.to_string());
-
-    let active_model = config
-        .get(serde_yaml::Value::String("GOOSE_MODEL".to_string()))
-        .and_then(|v| v.as_str())
-        .map(|s| s.to_string())
-        .unwrap_or_default();
+    let active_provider = flat_provider_value(config, "PROVIDER");
+    let active_model = flat_provider_value(config, "MODEL").unwrap_or_default();
 
     // Scan for `*_configured` keys to discover all previously-used providers.
     let configured_suffix = "_configured";
@@ -268,9 +310,15 @@ fn migrate_provider_config(config: &mut Mapping) -> bool {
         );
     }
 
-    // Remove old flat keys.
-    config.shift_remove(serde_yaml::Value::String("GOOSE_PROVIDER".to_string()));
-    config.shift_remove(serde_yaml::Value::String("GOOSE_MODEL".to_string()));
+    // Remove old flat keys, in both spellings.
+    for key in [
+        "GOOSE_PROVIDER",
+        "GOOSE_MODEL",
+        "HATBOO_PROVIDER",
+        "HATBOO_MODEL",
+    ] {
+        config.shift_remove(serde_yaml::Value::String(key.to_string()));
+    }
     for name in &discovered_providers {
         let marker_key = serde_yaml::Value::String(format!("{}{}", name, configured_suffix));
         config.shift_remove(&marker_key);

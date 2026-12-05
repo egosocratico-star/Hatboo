@@ -61,7 +61,7 @@ pub fn safe_truncate(s: &str, max_chars: usize) -> String {
 }
 
 /// `tempfile` creates directories with the default mode, so under a shared temporary root
-/// other users could read what goose writes into them. On Unix this builder creates them
+/// other users could read what Hatboo writes into them. On Unix this builder creates them
 /// with `0700` instead.
 #[cfg(unix)]
 pub fn private_tempdir_builder() -> tempfile::Builder<'static, 'static> {

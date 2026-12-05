@@ -1,6 +1,7 @@
 use etcetera::{choose_app_strategy, AppStrategy, AppStrategyArgs};
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::fs;
+use std::path::{Path, PathBuf};
 
 pub struct Paths;
 
@@ -85,6 +86,58 @@ impl Paths {
     }
 }
 
+/// Copies the legacy Goose config/data directories into the Hatboo locations
+/// on first run. Existing files are never overwritten.
+///
+/// Skipped when `HATBOO_PATH_ROOT`/`GOOSE_PATH_ROOT` redirects the tree,
+/// because the user is already choosing where data lives.
+pub fn migrate_legacy_dirs() {
+    if Paths::path_root().is_some() {
+        return;
+    }
+
+    let Ok(canonical) = choose_app_strategy(AppStrategyArgs {
+        top_level_domain: "Hatboo".to_string(),
+        author: "Hatboo".to_string(),
+        app_name: "hatboo".to_string(),
+    }) else {
+        return;
+    };
+    let Ok(legacy) = choose_app_strategy(AppStrategyArgs {
+        top_level_domain: "Block".to_string(),
+        author: "Block".to_string(),
+        app_name: "goose".to_string(),
+    }) else {
+        return;
+    };
+
+    copy_dir_missing(&legacy.config_dir(), &canonical.config_dir());
+    copy_dir_missing(&legacy.data_dir(), &canonical.data_dir());
+}
+
+fn copy_dir_missing(src: &Path, dst: &Path) {
+    if dst.exists() || !src.exists() {
+        return;
+    }
+    if let Err(error) = copy_dir_all(src, dst) {
+        tracing::warn!(?src, ?dst, %error, "failed to migrate legacy Goose directory");
+    }
+}
+
+fn copy_dir_all(src: &Path, dst: &Path) -> std::io::Result<()> {
+    fs::create_dir_all(dst)?;
+    for entry in fs::read_dir(src)? {
+        let entry = entry?;
+        let target = dst.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_dir_all(&entry.path(), &target)?;
+        } else if !target.exists() {
+            fs::copy(entry.path(), &target)?;
+        }
+    }
+    Ok(())
+}
+
 enum DirType {
     Config,
     Data,
@@ -110,7 +163,7 @@ mod tests {
 
         let absolute = std::env::current_dir()
             .unwrap()
-            .join("nonexistent-goose-root");
+            .join("nonexistent-hatboo-root");
         assert_eq!(
             Paths::validated_path_root(Some(absolute.clone().into_os_string())),
             Some(absolute)

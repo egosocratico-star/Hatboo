@@ -1,6 +1,6 @@
 # oi-kit-providers
 
-Provider implementations for goose. The trait they implement and the conversation
+Provider implementations for Hatboo. The trait they implement and the conversation
 types they exchange live in [`oi-kit-provider-types`](../oi-kit-provider-types),
 which this crate re-exports — depend on this crate when you want working
 providers, and on the types crate when you only need the contract.

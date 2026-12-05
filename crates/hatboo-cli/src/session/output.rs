@@ -256,7 +256,7 @@ pub fn show_extension_failures(failures: &[ExtensionFailure]) {
         eprintln!(
             "{}",
             style(format!(
-                "    Hint: ask goose to help debug the '{}' extension",
+                "    Hint: ask Hatboo to help debug the '{}' extension",
                 failure.label
             ))
             .dim()
@@ -1537,7 +1537,7 @@ pub fn display_session_info(
         .map(|p| p.display().to_string())
         .unwrap_or_else(|| "unknown".to_string());
 
-    // ASCII art goose with session info on the right
+    // ASCII art mascot with session info on the right
     println!();
     println!(
         "  {}  {} {} {} {} {}",

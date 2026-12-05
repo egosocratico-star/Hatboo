@@ -104,8 +104,8 @@ pub fn get_newline_key() -> char {
 
 /// Determine whether the editor should be used for every prompt.
 ///
-/// When `goose_prompt_editor` is configured, defaults to `true` (backward compat).
-/// Users can override by explicitly setting `goose_prompt_editor_always` to `false`.
+/// When `hatboo_prompt_editor` is configured, defaults to `true` (backward compat).
+/// Users can override by explicitly setting `hatboo_prompt_editor_always` to `false`.
 /// When no editor is configured, defaults to `false`.
 fn should_use_editor_always(
     prompt_editor: Option<&str>,
@@ -468,7 +468,7 @@ fn help_text() -> String {
 /compact - Compact the current conversation to reduce context length while preserving key information.
 {additional_builtin_help}/status - Show session status: session ID, model, provider, mode, and token usage.
 /edit [text] - Open your prompt editor to compose a message. Optionally pre-fill with text.
-               Uses $GOOSE_PROMPT_EDITOR, $VISUAL, or $EDITOR (in that order).
+               Uses $HATBOO_PROMPT_EDITOR (or legacy $GOOSE_PROMPT_EDITOR), $VISUAL, or $EDITOR (in that order).
 /skills - List available skills or enable skills by name (usage: /skills [<name>...])
 /? or /help - Display this help message
 /clear - Clears the current chat history
@@ -517,10 +517,10 @@ fn print_editor_help() {
   /edit opens your configured editor for composing prompts.
   Use '/edit some text' to pre-fill the editor with initial text.
   Previous conversation is included as markdown headings for context.
-  Configure editor: hatboo configure set goose_prompt_editor \"vim\"
-  Falls back to $VISUAL or $EDITOR if goose_prompt_editor is not set.
-  When goose_prompt_editor is set, the editor is used for every prompt by default.
-  To use inline prompts with on-demand /edit: hatboo configure set goose_prompt_editor_always false"
+  Configure editor: hatboo configure set hatboo_prompt_editor \"vim\"
+  Falls back to $VISUAL or $EDITOR if hatboo_prompt_editor is not set.
+  When hatboo_prompt_editor is set, the editor is used for every prompt by default.
+  To use inline prompts with on-demand /edit: hatboo configure set hatboo_prompt_editor_always false"
     );
 }
 
