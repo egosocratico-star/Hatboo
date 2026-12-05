@@ -17,11 +17,12 @@
 - T6 (S6): `OnceLock` sin importar en la ruta Unix de `hatboo-mcp/src/subprocess.rs` (commit `90af84b`), causante de que v0.2.0 solo publicara Windows.
 - T7 (S1, S6): `home_dir` sin importar en la ruta Unix de `hatboo-cli/src/commands/session.rs` (commit `d0f8e86`).
 - T8 (S1, S6): `HashMap` y `PermissionConfig` sin importar en el test Unix `permission_persistence.rs`, detectado compilando `--all-targets` para Linux.
+- T10 (S1, S6): en Windows los hooks reciben `PLUGIN_ROOT` con barras normales, porque el comando corre bajo `sh` (Git Bash interpreta la barra invertida como escape). Los tests de hooks usan rutas portables en lugar de `touch`.
 - T9 (S1): verificación cruzada local con target Linux + Zig como compilador de C: `hatboo-mcp --lib` OK, `hatboo --lib` OK, `hatboo --all-targets` OK, `hatboo-cli --all-targets --features lean` OK. La CLI con todas las features no se pudo enlazar por `llama-cpp-sys` (limitación de compilación cruzada, no del código).
 
 ## Pendiente
-- P1: confirmar el check multiplataforma del CI y publicar v0.2.1 con las cinco plataformas y checksums.
-- P2: suite de tests de `hatboo` en Windows (fixtures con `sh`, carreras de variables de entorno).
+- P1: publicar v0.2.1 con las cinco plataformas y checksums. Versión, CHANGELOG y código están listos; el tag queda bloqueado porque GitHub Actions rechaza los jobs («recent account payments have failed or your spending limit needs to be increased»).
+- P2: hecho en parte — `hooks::` (28) y `agents::services::tests::` (28) pasan en Windows; quedan fallos preexistentes de carreras de entorno en otros módulos.
 - P3: MSRV 1.95 declarado pero no probado.
 
 ## Log
