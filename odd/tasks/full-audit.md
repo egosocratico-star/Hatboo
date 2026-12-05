@@ -26,6 +26,9 @@
 - T16 (S1): MSRV verificado con Rust 1.95.0: `hatboo-acp-types --locked` y `hatboo-cli --no-default-features --features lean --locked` compilan (8m36s el segundo). Job `msrv` añadido al CI.
 - T17: fuzzing con cargo-fuzz (`fuzz/`, targets `recipe_parse`, `session_import`, `card_decode`); el crate compila en local y CI ejecuta un smoke test con nightly.
 - T18: cobertura de `hatboo-cli --lib` con cargo-llvm-cov; CI sube el informe lcov. Línea base local: 43,68 % de líneas (14 273 de 25 342), 46,57 % de funciones.
+- T19: 7 tests nuevos en `session::tests` (tool responses, texto vacío, confirmación/elicitación, salida de shell y logging); el módulo pasa de 28 a 35 tests.
+- T20: sitio de documentación ampliado a 16 páginas (quickstart, CLI, sesiones, proveedores, MCP, recetas, ACP, roaming, ODD, seguridad, troubleshooting, desarrollo, arquitectura, configuración, protocolo). Verificado con `mdbook build docs`.
+- T21: `scripts/benchmark.ps1` (arranque, help y completions) sin dependencias. Línea base en este equipo: ~390 ms de arranque, ~470 ms para `completion bash`.
 - T9 (S1): verificación cruzada local con target Linux + Zig como compilador de C: `hatboo-mcp --lib` OK, `hatboo --lib` OK, `hatboo --all-targets` OK, `hatboo-cli --all-targets --features lean` OK. La CLI con todas las features no se pudo enlazar por `llama-cpp-sys` (limitación de compilación cruzada, no del código).
 
 ## Pendiente

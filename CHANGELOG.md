@@ -7,6 +7,10 @@
 - Added cargo-fuzz targets for recipe parsing, session imports and roaming card decoding, run as
   a short smoke test in CI.
 - CI measures `hatboo-cli` coverage with cargo-llvm-cov and uploads the lcov report.
+- Seven new session tests (35 total in `session::tests`).
+- `scripts/benchmark.ps1` measures startup, help and completion latency without extra dependencies.
+- The documentation site grew to 16 pages covering the CLI, sessions, providers, MCP, recipes,
+  ACP, roaming, ODD, security, troubleshooting and development.
 
 ## 0.2.1
 

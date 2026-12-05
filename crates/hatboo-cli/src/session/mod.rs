@@ -3693,4 +3693,128 @@ mod tests {
             .current_session_provider
             .is_empty());
     }
+
+    #[test]
+    fn tool_response_lookup_matches_the_request_id() {
+        let conversation = Conversation::new_unvalidated([Message::assistant()
+            .with_tool_response("call-1", Ok(rmcp::model::CallToolResult::success(vec![])))]);
+
+        assert!(has_tool_response(&conversation, "call-1"));
+        assert!(!has_tool_response(&conversation, "call-2"));
+    }
+
+    #[test]
+    fn message_has_text_ignores_blank_and_non_text_content() {
+        assert!(message_has_text(&Message::user().with_text("hello")));
+        assert!(!message_has_text(&Message::user().with_text("   \n ")));
+        assert!(!message_has_text(
+            &Message::assistant().with_thinking("reasoning", "")
+        ));
+    }
+
+    #[test]
+    fn finds_a_tool_confirmation_but_not_an_elicitation() {
+        let message = Message::assistant().with_action_required(
+            "req-1",
+            "shell".to_string(),
+            json!({ "command": "ls" }).as_object().unwrap().clone(),
+            Some("Run it?".to_string()),
+        );
+
+        let confirmation = find_tool_confirmation(&message).expect("tool confirmation");
+        assert_eq!(confirmation.id, "req-1");
+        assert_eq!(confirmation.tool_name, "shell");
+        assert_eq!(confirmation.arguments["command"], json!("ls"));
+        assert_eq!(confirmation.prompt.as_deref(), Some("Run it?"));
+        assert!(find_elicitation_request(&message).is_none());
+    }
+
+    #[test]
+    fn finds_an_elicitation_but_not_a_tool_confirmation() {
+        let message = Message::assistant().with_content(
+            hatboo::conversation::message::MessageContentBlock::action_required_elicitation(
+                "elicit-1",
+                "Your name?".to_string(),
+                json!({ "type": "object" }),
+            ),
+        );
+
+        let (id, prompt, schema) = find_elicitation_request(&message).expect("elicitation");
+        assert_eq!(id, "elicit-1");
+        assert_eq!(prompt, "Your name?");
+        assert_eq!(schema["type"], json!("object"));
+        assert!(find_tool_confirmation(&message).is_none());
+    }
+
+    #[test]
+    fn latest_shell_output_keeps_the_last_lines_in_order() {
+        let params = ShellOutputNotificationParams {
+            sequence: 3,
+            chunks: vec![
+                hatboo::agents::platform_extensions::developer::shell::ShellOutputNotificationChunk {
+                    stream: ShellOutputStream::Stdout,
+                    output: "first\nsecond\n".to_string(),
+                },
+                hatboo::agents::platform_extensions::developer::shell::ShellOutputNotificationChunk {
+                    stream: ShellOutputStream::Stderr,
+                    output: "third\n".to_string(),
+                },
+            ],
+            truncated: false,
+        };
+
+        let lines = latest_shell_output_lines(&params, 80);
+
+        assert_eq!(
+            lines,
+            vec![
+                (ShellOutputStream::Stdout, "first".to_string()),
+                (ShellOutputStream::Stdout, "second".to_string()),
+                (ShellOutputStream::Stderr, "third".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn latest_shell_output_sanitizes_and_truncates() {
+        let params = ShellOutputNotificationParams {
+            sequence: 4,
+            chunks: vec![hatboo::agents::platform_extensions::developer::shell::ShellOutputNotificationChunk {
+                stream: ShellOutputStream::Stdout,
+                output: "\u{1b}[31mred\u{1b}[0m\n".to_string(),
+            }],
+            truncated: false,
+        };
+
+        let lines = latest_shell_output_lines(&params, 80);
+
+        assert_eq!(lines, vec![(ShellOutputStream::Stdout, "red".to_string())]);
+    }
+
+    #[test]
+    fn logging_notifications_are_formatted_by_shape() {
+        assert_eq!(
+            format_logging_notification(&json!("plain text"), false),
+            ("plain text".to_string(), None, None)
+        );
+
+        let (formatted, subagent, kind) = format_logging_notification(
+            &json!({
+                "message": "worker finished",
+                "subagent_id": "sub_42",
+                "type": "completed"
+            }),
+            false,
+        );
+        assert!(formatted.contains("worker finished"));
+        assert_eq!(subagent.as_deref(), Some("sub_42"));
+        assert_eq!(kind.as_deref(), Some("completed"));
+
+        let (_, subagent, kind) = format_logging_notification(
+            &json!({ "message": "tool ran", "type": "tool_usage" }),
+            false,
+        );
+        assert!(subagent.is_none());
+        assert_eq!(kind.as_deref(), Some("tool_usage"));
+    }
 }
