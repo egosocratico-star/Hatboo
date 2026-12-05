@@ -1,0 +1,38 @@
+[package]
+name = "hatboo-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+hatboo = { path = "../crates/hatboo" }
+hatboo-roaming = { path = "../crates/hatboo-roaming" }
+
+# Keep the fuzz targets out of the workspace's normal builds.
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "recipe_parse"
+path = "fuzz_targets/recipe_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "session_import"
+path = "fuzz_targets/session_import.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "card_decode"
+path = "fuzz_targets/card_decode.rs"
+test = false
+doc = false
+bench = false

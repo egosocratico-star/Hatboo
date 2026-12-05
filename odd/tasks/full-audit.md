@@ -23,7 +23,9 @@
 - T13 (S1): `cargo deny check` completo (licencias, bans, sources) pasa con cargo-deny 0.22.3; `deny.toml` ampliado. La única licencia copyleft (`ansi_colours`, LGPL-3.0 vía `bat`) está documentada como excepción a revisar antes de distribución pública.
 - T14 (S1): sitio de documentación mdBook en `docs/` (`book.toml`, `SUMMARY.md`, índice) con workflow de GitHub Pages; verificado con `mdbook build docs`.
 - T15: instalador `install.sh` con verificación de checksum; completions (bash/zsh/fish/powershell/nu) y man pages añadidos como assets de release.
-- T16 (S1): MSRV verificado con Rust 1.95.0: `hatboo-acp-types --locked` compila. (Ver log para el resto.)
+- T16 (S1): MSRV verificado con Rust 1.95.0: `hatboo-acp-types --locked` y `hatboo-cli --no-default-features --features lean --locked` compilan (8m36s el segundo). Job `msrv` añadido al CI.
+- T17: fuzzing con cargo-fuzz (`fuzz/`, targets `recipe_parse`, `session_import`, `card_decode`); el crate compila en local y CI ejecuta un smoke test con nightly.
+- T18: cobertura de `hatboo-cli --lib` con cargo-llvm-cov; CI sube el informe lcov. Línea base local: 43,68 % de líneas (14 273 de 25 342), 46,57 % de funciones.
 - T9 (S1): verificación cruzada local con target Linux + Zig como compilador de C: `hatboo-mcp --lib` OK, `hatboo --lib` OK, `hatboo --all-targets` OK, `hatboo-cli --all-targets --features lean` OK. La CLI con todas las features no se pudo enlazar por `llama-cpp-sys` (limitación de compilación cruzada, no del código).
 
 ## Pendiente
