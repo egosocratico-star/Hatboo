@@ -1393,6 +1393,24 @@ pub struct InputConfig {
     pub additional_system_prompt: Option<String>,
 }
 
+/// Whether a command can consult the canonical model catalog.
+///
+/// Commands that only manipulate files, configuration or the terminal skip the
+/// startup cost of parsing the cached catalog (several MB of JSON).
+fn needs_model_catalog(command: Option<&Command>) -> bool {
+    !matches!(
+        command,
+        Some(Command::Completion { .. })
+            | Some(Command::Update { .. })
+            | Some(Command::Odd { .. })
+            | Some(Command::Plugin { .. })
+            | Some(Command::Skills { .. })
+            | Some(Command::Term { .. })
+            | Some(Command::Recipe { .. })
+            | Some(Command::ValidateExtensions { .. })
+    )
+}
+
 fn get_command_name(command: &Option<Command>) -> &'static str {
     match command {
         Some(Command::Configure {}) => "configure",
@@ -3050,6 +3068,14 @@ pub async fn cli() -> anyhow::Result<()> {
 
     let cli = Cli::parse();
 
+    // Load the model catalog only for commands that can use it. `--version`,
+    // `--help` and plain tooling exit before this, and parsing the cached
+    // catalog costs hundreds of milliseconds at startup.
+    #[cfg(feature = "online-model-meta")]
+    if needs_model_catalog(cli.command.as_ref()) {
+        hatboo::model_catalog::initialize();
+    }
+
     let command_name = get_command_name(&cli.command);
     tracing::info!(
         monotonic_counter.goose.cli_commands = 1,
@@ -3189,6 +3215,19 @@ pub async fn cli() -> anyhow::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn model_catalog_is_loaded_only_when_a_command_can_use_it() {
+        // Interactive sessions and agent-running commands keep the catalog.
+        assert!(needs_model_catalog(None));
+        assert!(needs_model_catalog(Some(&Command::Configure {})));
+
+        // Tooling that never touches models skips it.
+        assert!(!needs_model_catalog(Some(&Command::Completion {
+            shell: CompletionShell::Bash,
+            bin_name: "hatboo".to_string(),
+        })));
+    }
 
     #[test]
     fn completion_command_accepts_nushell_alias() {

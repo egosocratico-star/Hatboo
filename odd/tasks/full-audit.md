@@ -29,6 +29,8 @@
 - T19: 7 tests nuevos en `session::tests` (tool responses, texto vacío, confirmación/elicitación, salida de shell y logging); el módulo pasa de 28 a 35 tests.
 - T20: sitio de documentación ampliado a 16 páginas (quickstart, CLI, sesiones, proveedores, MCP, recetas, ACP, roaming, ODD, seguridad, troubleshooting, desarrollo, arquitectura, configuración, protocolo). Verificado con `mdbook build docs`.
 - T21: `scripts/benchmark.ps1` (arranque, help y completions) sin dependencias. Línea base en este equipo: ~390 ms de arranque, ~470 ms para `completion bash`.
+- T22: la carga del catálogo de modelos (6,7 MB en caché) se movió de `main` a `cli()` tras el parseo de argumentos y solo corre para comandos que la usan. Medido: con el catálogo presente el arranque era 331 ms y sin él 48 ms (release); en el binario debug el cambio bajó `--version` de 1607 ms a 68 ms. Test del predicado añadido.
+- T23: `Justfile` y `scripts/install.ps1` (sintaxis validada) para paridad con el repositorio upstream.
 - T9 (S1): verificación cruzada local con target Linux + Zig como compilador de C: `hatboo-mcp --lib` OK, `hatboo --lib` OK, `hatboo --all-targets` OK, `hatboo-cli --all-targets --features lean` OK. La CLI con todas las features no se pudo enlazar por `llama-cpp-sys` (limitación de compilación cruzada, no del código).
 
 ## Pendiente
