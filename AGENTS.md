@@ -31,6 +31,7 @@ Hatboo is an independent product. Code, UI text, and documentation say **Hatboo*
   `goose` directories are migrated or read as fallbacks.
 - Protocol identifiers that third parties depend on (`GooseMode`, ACP request names, the
   `goose_config:` ACP candidate prefix) stay as-is.
+- Roaming cards are emitted as `hatboo+roam://`; legacy `goose+roam://` cards are still accepted.
 
 ## Development protocol: ODD
 
