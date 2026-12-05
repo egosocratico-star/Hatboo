@@ -1,0 +1,26 @@
+# Auditoría completa: limpieza, estructura y organización
+
+## Specs
+- S1: El workspace compila y pasa clippy en todos los targets sin warnings.
+- S2: Ningún crate declara dependencias directas que no use.
+- S3: Cada crate tiene documentación de crate (`//!`) en `lib.rs`.
+- S4: El CI valida Linux y macOS además de Windows y cancela ejecuciones obsoletas.
+- S5: No quedan restos del layout antiguo ni archivos basura versionados.
+- S6: La release multiplataforma compila en Unix (Linux y macOS).
+
+## Tasks
+- T1 (S5): inventario de los 15 crates, READMEs y descripciones; 886 archivos versionados, sin logs, binarios temporales ni artefactos de build.
+- T2 (S1): `cargo clippy --workspace --all-targets` → 0 warnings, exit 0 (11m53s).
+- T3 (S2): eliminadas `bzip2`, `sha2`, `sigstore-verify` y `snap` de `hatboo-cli` (no se usaban en ningún target) y su cableado de features; `snap` fuera de las dependencias del workspace.
+- T4 (S3): documentación de crate añadida a `hatboo`, `hatboo-cli`, `hatboo-mcp`, `hatboo-acp-macros`, `hatboo-test`, `hatboo-test-support`, `oi-kit-agent`, `oi-kit-download-manager`, `oi-kit-local-inference`, `oi-kit-provider-types`, `oi-kit-providers`; `hatboo-acp-types` actualizado a Hatboo.
+- T5 (S4): `concurrency` en `ci.yml` para cancelar runs superados de la misma rama/PR.
+- T6 (S6): `OnceLock` sin importar en la ruta Unix de `hatboo-mcp/src/subprocess.rs` (commit `90af84b`), causante de que v0.2.0 solo publicara Windows.
+
+## Pendiente
+- P1: confirmar el check multiplataforma del CI y publicar v0.2.1 con las cinco plataformas y checksums.
+- P2: suite de tests de `hatboo` en Windows (fixtures con `sh`, carreras de variables de entorno).
+- P3: MSRV 1.95 declarado pero no probado.
+
+## Log
+- L1: «ok limpia y optimiza todo y organisa todo y dale una mejor estructura y organisacio y revisa todo lo que es por debajo y por encima lo que pueden ver y usar los consumidores y todo y puedes hacer un chequeo y una revision con todo completo y mejorar todas las fallas»
+- L2: Se conserva el comportamiento del motor; la limpieza es de dependencias, documentación, CI y metadatos.

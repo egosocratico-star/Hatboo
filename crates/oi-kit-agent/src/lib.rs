@@ -1,3 +1,4 @@
+//! oi-kit agent runtime: the agent loop, MCP client and steering primitives.
 pub mod bang_command;
 pub mod command;
 pub mod empty_response;

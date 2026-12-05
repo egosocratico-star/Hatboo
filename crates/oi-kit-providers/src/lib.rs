@@ -1,3 +1,4 @@
+//! Cloud and local LLM provider implementations for Hatboo.
 #[cfg(all(
     feature = "live-websocket",
     not(any(feature = "rustls-tls", feature = "native-tls"))

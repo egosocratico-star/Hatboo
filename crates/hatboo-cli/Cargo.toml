@@ -60,7 +60,6 @@ regex = { workspace = true }
 tar = { version = "0.4.46", default-features = false }
 reqwest = { workspace = true, features = ["blocking"] }
 zip = { workspace = true }
-bzip2 = { version = "0.6", default-features = false, features = ["default"] }
 webbrowser = { workspace = true }
 indicatif = { version = "0.18", default-features = false }
 tokio-util = { workspace = true, features = ["compat", "rt"] }
@@ -70,9 +69,6 @@ url = { workspace = true }
 urlencoding = { workspace = true }
 clap_complete = { version = "4", default-features = false }
 comfy-table = { version = "8", default-features = false }
-sha2 = { workspace = true }
-sigstore-verify = { version = "0.16", default-features = false, optional = true }
-snap = { workspace = true, optional = true }
 axum.workspace = true
 axum-server = { workspace = true, optional = true }
 clap_complete_nushell = { version = "4", default-features = false }
@@ -182,7 +178,6 @@ rustls-tls = [
     "dep:axum-server",
     "reqwest/rustls",
     "axum-server/tls-rustls",
-    "sigstore-verify?/rustls",
     "hatboo/rustls-tls",
     "hatboo-mcp?/rustls-tls",
     "oi-kit-providers/rustls-tls",
@@ -191,7 +186,6 @@ native-tls = [
     "dep:axum-server",
     "reqwest/native-tls",
     "axum-server/tls-openssl",
-    "sigstore-verify?/native-tls",
     "hatboo/native-tls",
     "hatboo-mcp?/native-tls",
     "oi-kit-providers/native-tls",

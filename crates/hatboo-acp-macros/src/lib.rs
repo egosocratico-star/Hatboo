@@ -1,3 +1,4 @@
+//! Procedural macros for Hatboo's ACP request and notification types.
 use proc_macro::TokenStream;
 use quote::quote;
 use syn::{

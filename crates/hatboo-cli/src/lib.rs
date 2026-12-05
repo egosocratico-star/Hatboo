@@ -1,3 +1,4 @@
+//! Hatboo command-line interface: argument parsing, commands and the interactive session.
 #![recursion_limit = "256"]
 
 #[cfg(not(any(feature = "rustls-tls", feature = "native-tls")))]
