@@ -4128,7 +4128,7 @@ dependencies = [
 
 [[package]]
 name = "hatboo"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "agent-client-protocol",
  "agent-client-protocol-http",
@@ -4263,7 +4263,7 @@ dependencies = [
 
 [[package]]
 name = "hatboo-acp-macros"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "quote",
  "syn 3.0.10",
@@ -4271,7 +4271,7 @@ dependencies = [
 
 [[package]]
 name = "hatboo-acp-types"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "agent-client-protocol",
  "agent-client-protocol-schema",
@@ -4284,7 +4284,7 @@ dependencies = [
 
 [[package]]
 name = "hatboo-cli"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "agent-client-protocol",
  "anstream",
@@ -4347,7 +4347,7 @@ dependencies = [
 
 [[package]]
 name = "hatboo-mcp"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -4375,7 +4375,7 @@ dependencies = [
 
 [[package]]
 name = "hatboo-roaming"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -4395,7 +4395,7 @@ dependencies = [
 
 [[package]]
 name = "hatboo-test"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "clap",
  "serde_json",
@@ -4403,7 +4403,7 @@ dependencies = [
 
 [[package]]
 name = "hatboo-test-support"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "axum",
  "env-lock",
@@ -6598,7 +6598,7 @@ dependencies = [
 
 [[package]]
 name = "oi-kit-agent"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -6638,7 +6638,7 @@ dependencies = [
 
 [[package]]
 name = "oi-kit-bindings"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -6654,7 +6654,7 @@ dependencies = [
 
 [[package]]
 name = "oi-kit-context-management"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -6670,7 +6670,7 @@ dependencies = [
 
 [[package]]
 name = "oi-kit-download-manager"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "once_cell",
@@ -6682,7 +6682,7 @@ dependencies = [
 
 [[package]]
 name = "oi-kit-local-inference"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "async-stream",
@@ -6716,7 +6716,7 @@ dependencies = [
 
 [[package]]
 name = "oi-kit-provider-types"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "async-stream",
@@ -6748,7 +6748,7 @@ dependencies = [
 
 [[package]]
 name = "oi-kit-providers"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "async-stream",
