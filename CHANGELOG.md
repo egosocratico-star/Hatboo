@@ -1,0 +1,38 @@
+# Changelog
+
+## 0.2.0
+
+### Branding
+
+- `HATBOO_*` is now the canonical environment prefix. Every `GOOSE_*` variable keeps working as a
+  deprecated fallback.
+- Persisted config keys migrate from `GOOSE_*` to `HATBOO_*` on read and write.
+- Data, memory, skills, and agent directories use Hatboo paths and migrate legacy Goose data on
+  first launch.
+- The built-in skill is now `hatboo-doc-guide`; the MCP memory server identifies as
+  `hatboo-memory`.
+- Project instructions load from `.hatboohints` (canonical) or `.goosehints` (legacy).
+- UI text in `configure`, `doctor`, and error messages no longer says "goose".
+- The `GooseApp` app type is now `HatbooApp` (`urn:hatboo.ai:schema`).
+
+### Distribution
+
+- Release workflow builds Windows x86_64, Linux x86_64/aarch64, macOS x86_64, and macOS
+  aarch64.
+- Updater expects `.zip` assets on every platform.
+
+### Internal
+
+- Added `config::env_compat` with `HATBOO_*`-first lookup and `GOOSE_*` promotion.
+- Added legacy directory migration for config, data, and memory.
+- Renamed the keyring service to `hatboo` with a read fallback to `goose`.
+
+## 0.1.1
+
+- Real in-place self-update and automated release workflow.
+- Organic-Driven Development protocol.
+
+## 0.1.0
+
+- First public Hatboo release: Goose CLI rebrand, desktop UI removed, telemetry and forced updates
+  disabled.

@@ -22,7 +22,7 @@ use tokio_util::sync::CancellationToken;
 
 pub static EXTENSION_NAME: &str = "code_execution";
 
-const INSTRUCTIONS: &str = "Discover exact Goose tool names with list_functions and inspect unfamiliar parameters with get_function_details. Write JavaScript defining async function run() and execute it with execute_javascript. Call tools using await tools.call(\"extension__tool_name\", { ... }); no imports or generated namespaces are needed. Await every tool call and batch independent operations with Promise.all. Return or log only information needed for the next step. JavaScript contexts are isolated, with no filesystem, shell, network, packages, or environment access; use discovered tools for authorized external operations.";
+const INSTRUCTIONS: &str = "Discover exact Hatboo tool names with list_functions and inspect unfamiliar parameters with get_function_details. Write JavaScript defining async function run() and execute it with execute_javascript. Call tools using await tools.call(\"extension__tool_name\", { ... }); no imports or generated namespaces are needed. Await every tool call and batch independent operations with Promise.all. Return or log only information needed for the next step. JavaScript contexts are isolated, with no filesystem, shell, network, packages, or environment access; use discovered tools for authorized external operations.";
 
 pub struct CodeExecutionClient {
     info: InitializeResult,
@@ -30,7 +30,7 @@ pub struct CodeExecutionClient {
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 struct ToolGraphNode {
-    /// Exact Goose tool name, such as shell or extension__tool_name.
+    /// Exact Hatboo tool name, such as shell or extension__tool_name.
     tool: String,
     /// Brief description of what this call does.
     description: String,
@@ -189,7 +189,7 @@ fn dispatch_tool(
                 biased;
                 result = &mut execution => result,
                 _ = cancellation_token.cancelled() => {
-                    // Cleanup runs on Goose's runtime even if the Boa worker cannot yield.
+                    // Cleanup runs on Hatboo's runtime even if the Boa worker cannot yield.
                     tokio::time::timeout(javascript::DRAIN_TIMEOUT, &mut execution)
                         .await
                         .unwrap_or_else(|_| Err("Execution cancelled".into()))
@@ -245,7 +245,7 @@ impl PlatformExtension for CodeExecutionClient {
         let read_only =
             ToolAnnotations::from_raw(None, Some(true), Some(false), Some(true), Some(false));
         Ok(vec![
-                McpTool::new("list_functions", "List callable tools with their exact Goose names and short descriptions. Inspect unfamiliar parameters with get_function_details before calling tools.", json!({"type":"object","properties":{}}).as_object().unwrap().clone()).annotate(read_only.clone()),
+                McpTool::new("list_functions", "List callable tools with their exact Hatboo names and short descriptions. Inspect unfamiliar parameters with get_function_details before calling tools.", json!({"type":"object","properties":{}}).as_object().unwrap().clone()).annotate(read_only.clone()),
                 McpTool::new("get_function_details", "Get descriptions and original JSON input/output schemas for exact tool names returned by list_functions. Schemas are data, including recursive references.", schema::<GetFunctionDetailsInput>()).annotate(read_only),
                 McpTool::new("execute_javascript", format!("Execute JavaScript and return captured console output, the JSON result, or an error. {INSTRUCTIONS}"), schema::<ExecuteWithToolGraph>()).annotate(ToolAnnotations::from_raw(Some("Execute JavaScript".into()), Some(false), Some(true), Some(false), Some(true))),
             ])

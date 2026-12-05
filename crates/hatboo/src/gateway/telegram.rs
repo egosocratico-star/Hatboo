@@ -72,7 +72,7 @@ impl VoiceTempFiles {
 
     fn save(&self, bytes: &[u8], extension: &str) -> io::Result<PathBuf> {
         let mut file = tempfile::Builder::new()
-            .prefix("goose_voice_")
+            .prefix("hatboo_voice_")
             .suffix(&format!(".{extension}"))
             .tempfile_in(&self.parent)?;
         file.write_all(bytes)?;
@@ -158,7 +158,7 @@ fn cleanup_orphaned_voice_files(
         let Ok(entry) = entry else {
             continue;
         };
-        if !is_goose_voice_file_name(&entry.file_name()) {
+        if !is_hatboo_voice_file_name(&entry.file_name()) {
             continue;
         }
         let path = entry.path();
@@ -188,11 +188,11 @@ fn cleanup_orphaned_voice_files(
     Ok(removed)
 }
 
-fn is_goose_voice_file_name(name: &std::ffi::OsStr) -> bool {
+fn is_hatboo_voice_file_name(name: &std::ffi::OsStr) -> bool {
     let Some(name) = name.to_str() else {
         return false;
     };
-    let Some(rest) = name.strip_prefix("goose_voice_") else {
+    let Some(rest) = name.strip_prefix("hatboo_voice_") else {
         return false;
     };
     let Some((random, extension)) = rest.split_once('.') else {
@@ -1546,9 +1546,9 @@ mod tests {
 
     #[test]
     fn voice_prompt_includes_path_and_duration() {
-        let path = std::path::PathBuf::from("/tmp/goose_voice/voice_test.ogg");
+        let path = std::path::PathBuf::from("/tmp/hatboo_voice/voice_test.ogg");
         let prompt = TelegramGateway::voice_prompt(&path, Some(10), Some("audio/ogg"));
-        assert!(prompt.contains("/tmp/goose_voice/voice_test.ogg"));
+        assert!(prompt.contains("/tmp/hatboo_voice/voice_test.ogg"));
         assert!(prompt.contains("(duration: 10s)"));
         assert!(prompt.contains("audio/ogg"));
         assert!(prompt.contains("transcribe"));
@@ -1556,15 +1556,15 @@ mod tests {
 
     #[test]
     fn voice_prompt_without_duration() {
-        let path = std::path::PathBuf::from("/tmp/goose_voice/voice_test.ogg");
+        let path = std::path::PathBuf::from("/tmp/hatboo_voice/voice_test.ogg");
         let prompt = TelegramGateway::voice_prompt(&path, None, None);
         assert!(!prompt.contains("duration"));
-        assert!(prompt.contains("/tmp/goose_voice/voice_test.ogg"));
+        assert!(prompt.contains("/tmp/hatboo_voice/voice_test.ogg"));
     }
 
     #[test]
     fn voice_prompt_with_mp3_mime() {
-        let path = std::path::PathBuf::from("/tmp/goose_voice/voice_test.mp3");
+        let path = std::path::PathBuf::from("/tmp/hatboo_voice/voice_test.mp3");
         let prompt = TelegramGateway::voice_prompt(&path, Some(60), Some("audio/mpeg"));
         assert!(prompt.contains("audio/mpeg"));
         assert!(!prompt.contains("OGG"));
@@ -1659,7 +1659,7 @@ mod tests {
 
         assert_eq!(path.parent(), Some(gateway.voice_temp_files.parent()));
         let filename = path.file_name().unwrap().to_str().unwrap();
-        assert!(filename.starts_with("goose_voice_"));
+        assert!(filename.starts_with("hatboo_voice_"));
         assert!(filename.ends_with(".ogg"));
         assert!(!filename.chars().any(|c| matches!(c, '/' | '\\' | ':')));
         assert_eq!(std::fs::read(&path).unwrap(), bytes);
@@ -1850,7 +1850,7 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let unrelated = temp.path().join("unrelated.txt");
         let victim = temp.path().join("victim.txt");
-        let disguised_symlink = temp.path().join("goose_voice_ABC123.ogg");
+        let disguised_symlink = temp.path().join("hatboo_voice_ABC123.ogg");
         std::fs::write(&unrelated, b"unrelated").unwrap();
         std::fs::write(&victim, b"victim").unwrap();
         std::os::unix::fs::symlink(&victim, &disguised_symlink).unwrap();

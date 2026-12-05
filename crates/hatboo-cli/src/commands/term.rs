@@ -428,7 +428,7 @@ mod tests {
 
     #[test]
     fn render_term_init_script_includes_nushell_basics() {
-        let script = render_term_init_script(Shell::Nu, "session-123", "/tmp/goose", false, false);
+        let script = render_term_init_script(Shell::Nu, "session-123", "/tmp/hatboo", false, false);
 
         assert!(script.contains("$env.AGENT_SESSION_ID = \"session-123\""));
         assert!(script.contains("def --wrapped @hatboo [...args]"));
@@ -439,26 +439,27 @@ mod tests {
 
     #[test]
     fn render_term_init_script_includes_nushell_hooks_with_history() {
-        let script = render_term_init_script(Shell::Nu, "session-123", "/tmp/goose", false, true);
+        let script = render_term_init_script(Shell::Nu, "session-123", "/tmp/hatboo", false, true);
 
         assert!(script.contains("GOOSE_NU_PREEXEC_INSTALLED"));
         assert!(script.contains("$env.config.hooks.pre_execution"));
-        assert!(script.contains("job spawn { run-external \"/tmp/goose\" \"term\" \"log\" $line | complete | ignore } | ignore"));
+        assert!(script.contains("job spawn { run-external \"/tmp/hatboo\" \"term\" \"log\" $line | complete | ignore } | ignore"));
         assert!(!script.contains("command_not_found = {|command_name|"));
     }
 
     #[test]
     fn render_term_init_script_includes_nushell_default_handler() {
-        let script = render_term_init_script(Shell::Nu, "session-123", "/tmp/goose", true, false);
+        let script = render_term_init_script(Shell::Nu, "session-123", "/tmp/hatboo", true, false);
 
         assert!(script.contains("$env.config.hooks.command_not_found = {|command_name|"));
         assert!(script
-            .contains("run-external \"/tmp/goose\" \"term\" \"run\" $prompt | complete | ignore"));
+            .contains("run-external \"/tmp/hatboo\" \"term\" \"run\" $prompt | complete | ignore"));
     }
 
     #[test]
     fn render_term_init_script_skips_unsupported_default_handler() {
-        let script = render_term_init_script(Shell::Fish, "session-123", "/tmp/goose", true, false);
+        let script =
+            render_term_init_script(Shell::Fish, "session-123", "/tmp/hatboo", true, false);
 
         assert!(!script.contains("command_not_found"));
     }
@@ -486,7 +487,7 @@ mod tests {
     #[test]
     fn render_term_init_script_bash_excludes_history_by_default() {
         let script =
-            render_term_init_script(Shell::Bash, "session-123", "/tmp/goose", false, false);
+            render_term_init_script(Shell::Bash, "session-123", "/tmp/hatboo", false, false);
 
         assert!(!script.contains("term log"));
         assert!(!script.contains("hatboo_preexec"));
@@ -494,15 +495,17 @@ mod tests {
 
     #[test]
     fn render_term_init_script_bash_includes_history_when_opted_in() {
-        let script = render_term_init_script(Shell::Bash, "session-123", "/tmp/goose", false, true);
+        let script =
+            render_term_init_script(Shell::Bash, "session-123", "/tmp/hatboo", false, true);
 
-        assert!(script.contains("('/tmp/goose' term log \"$1\" &) 2>/dev/null"));
+        assert!(script.contains("('/tmp/hatboo' term log \"$1\" &) 2>/dev/null"));
         assert!(script.contains("trap 'hatboo_preexec \"$BASH_COMMAND\"' DEBUG"));
     }
 
     #[test]
     fn render_term_init_script_zsh_excludes_history_by_default() {
-        let script = render_term_init_script(Shell::Zsh, "session-123", "/tmp/goose", false, false);
+        let script =
+            render_term_init_script(Shell::Zsh, "session-123", "/tmp/hatboo", false, false);
 
         assert!(!script.contains("term log"));
         assert!(!script.contains("hatboo_preexec"));
@@ -510,9 +513,9 @@ mod tests {
 
     #[test]
     fn render_term_init_script_zsh_includes_history_when_opted_in() {
-        let script = render_term_init_script(Shell::Zsh, "session-123", "/tmp/goose", false, true);
+        let script = render_term_init_script(Shell::Zsh, "session-123", "/tmp/hatboo", false, true);
 
-        assert!(script.contains("('/tmp/goose' term log \"$1\" &) 2>/dev/null"));
+        assert!(script.contains("('/tmp/hatboo' term log \"$1\" &) 2>/dev/null"));
         assert!(script.contains("add-zsh-hook preexec hatboo_preexec"));
     }
 }

@@ -20,6 +20,18 @@ cargo clippy -p hatboo-cli -- -D warnings
 > On Windows, `aws-lc-sys` needs `AWS_LC_SYS_PREBUILT_NASM=1` unless NASM is on
 > the PATH. A full release build from a clean `target/` takes roughly 70 minutes.
 
+## Branding and environment
+
+Hatboo is an independent product. Code, UI text, and documentation say **Hatboo**, never "goose".
+
+- The canonical environment prefix is `HATBOO_`. Legacy `GOOSE_` variables are mirrored at
+  startup by `hatboo::config::env_compat::promote_hatboo_prefix` and remain supported.
+- Persisted config keys migrate from `GOOSE_*` to `HATBOO_*` in `config::migrations`.
+- Data, memory, skills, and agent paths use `.hatboo` and the Hatboo app strategy. Legacy
+  `goose` directories are migrated or read as fallbacks.
+- Protocol identifiers that third parties depend on (`GooseMode`, ACP request names, the
+  `goose_config:` ACP candidate prefix) stay as-is.
+
 ## Development protocol: ODD
 
 Hatboo follows **Organic-Driven Development**. Scale the amount of process to

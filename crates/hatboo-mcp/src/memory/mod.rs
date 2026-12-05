@@ -15,7 +15,7 @@ use std::{
     collections::HashMap,
     fs,
     io::{self, Read, Write},
-    path::PathBuf,
+    path::{Path, PathBuf},
 };
 
 const WORKING_DIR_HEADER: &str = "agent-working-dir";
@@ -113,6 +113,64 @@ impl Default for MemoryServer {
     }
 }
 
+/// Canonical local memory directory for a project.
+fn local_memory_dir(base: &Path) -> PathBuf {
+    base.join(".hatboo").join("memory")
+}
+
+/// Returns the local memory directory for `working_dir`, migrating any
+/// memories stored under the legacy `.goose/memory` location on first use.
+fn local_memory_base(working_dir: Option<&PathBuf>) -> PathBuf {
+    let base = working_dir
+        .cloned()
+        .or_else(|| std::env::current_dir().ok())
+        .unwrap_or_else(|| PathBuf::from("."));
+    let canonical = local_memory_dir(&base);
+    migrate_dir(&base.join(".goose").join("memory"), &canonical);
+    canonical
+}
+
+/// Legacy global memory directory used before the Hatboo rebrand.
+fn legacy_global_memory_dir() -> Option<PathBuf> {
+    choose_app_strategy(etcetera::AppStrategyArgs {
+        top_level_domain: "Block".to_string(),
+        author: "Block".to_string(),
+        app_name: "goose".to_string(),
+    })
+    .ok()
+    .map(|strategy| strategy.in_config_dir("memory"))
+}
+
+/// Copies `legacy` into `canonical` when the canonical directory is missing.
+/// Existing files are never overwritten.
+fn migrate_dir(legacy: &Path, canonical: &Path) {
+    if canonical.exists() || !legacy.exists() {
+        return;
+    }
+    if let Err(error) = copy_dir_all(legacy, canonical) {
+        tracing::warn!(
+            ?legacy,
+            ?canonical,
+            %error,
+            "failed to migrate legacy memory directory"
+        );
+    }
+}
+
+fn copy_dir_all(src: &Path, dst: &Path) -> io::Result<()> {
+    fs::create_dir_all(dst)?;
+    for entry in fs::read_dir(src)? {
+        let entry = entry?;
+        let target = dst.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_dir_all(&entry.path(), &target)?;
+        } else if !target.exists() {
+            fs::copy(entry.path(), &target)?;
+        }
+    }
+    Ok(())
+}
+
 #[tool_router(router = tool_router)]
 impl MemoryServer {
     pub fn new() -> Self {
@@ -120,8 +178,8 @@ impl MemoryServer {
              This extension stores and retrieves categorized information with tagging support.
 
              Storage:
-             - Local: .goose/memory/ (project-specific)
-             - Global: ~/.config/goose/memory/ (user-wide)
+             - Local: .hatboo/memory/ (project-specific)
+             - Global: ~/.config/hatboo/memory/ (user-wide)
 
              Save proactively when users share preferences, project configurations, workflow patterns,
              or recurring commands. Always confirm with the user before saving. Suggest relevant
@@ -132,7 +190,10 @@ impl MemoryServer {
 
         let global_memory_dir = choose_app_strategy(crate::APP_STRATEGY.clone())
             .map(|strategy| strategy.in_config_dir("memory"))
-            .unwrap_or_else(|_| PathBuf::from(".config/goose/memory"));
+            .unwrap_or_else(|_| PathBuf::from(".config/hatboo/memory"));
+        if let Some(legacy) = legacy_global_memory_dir() {
+            migrate_dir(&legacy, &global_memory_dir);
+        }
 
         let mut memory_router = Self {
             tool_router: Self::tool_router(),
@@ -205,11 +266,7 @@ impl MemoryServer {
         let base_dir = if is_global {
             self.global_memory_dir.clone()
         } else {
-            let local_base = working_dir
-                .cloned()
-                .or_else(|| std::env::current_dir().ok())
-                .unwrap_or_else(|| PathBuf::from("."));
-            local_base.join(".goose").join("memory")
+            local_memory_base(working_dir)
         };
         Ok(base_dir.join(format!("{}.txt", category)))
     }
@@ -222,11 +279,7 @@ impl MemoryServer {
         let base_dir = if is_global {
             self.global_memory_dir.clone()
         } else {
-            let local_base = working_dir
-                .cloned()
-                .or_else(|| std::env::current_dir().ok())
-                .unwrap_or_else(|| PathBuf::from("."));
-            local_base.join(".goose").join("memory")
+            local_memory_base(working_dir)
         };
         let mut memories = HashMap::new();
         if base_dir.exists() {
@@ -374,11 +427,7 @@ impl MemoryServer {
         let base_dir = if is_global {
             self.global_memory_dir.clone()
         } else {
-            let local_base = working_dir
-                .cloned()
-                .or_else(|| std::env::current_dir().ok())
-                .unwrap_or_else(|| PathBuf::from("."));
-            local_base.join(".goose").join("memory")
+            local_memory_base(working_dir)
         };
         if base_dir.exists() {
             fs::remove_dir_all(&base_dir)?;
@@ -512,7 +561,7 @@ impl ServerHandler for MemoryServer {
     fn get_info(&self) -> ServerConfig {
         InitializeResult::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new(
-                "goose-memory",
+                "hatboo-memory",
                 env!("CARGO_PKG_VERSION"),
             ))
             .with_instructions(self.instructions.clone())
@@ -538,7 +587,7 @@ mod tests {
             global_memory_dir: memory_base.join("global"),
         };
 
-        let local_memory_dir = working_dir.join(".goose").join("memory");
+        let local_memory_dir = working_dir.join(".hatboo").join("memory");
 
         assert!(!router.global_memory_dir.exists());
         assert!(!local_memory_dir.exists());
@@ -647,7 +696,7 @@ mod tests {
             global_memory_dir: memory_base.join("global"),
         };
 
-        let local_memory_dir = working_dir.join(".goose").join("memory");
+        let local_memory_dir = working_dir.join(".hatboo").join("memory");
         assert!(!local_memory_dir.exists());
 
         router
@@ -788,7 +837,7 @@ mod tests {
         }
 
         assert_eq!(fs::read_to_string(outside_file).unwrap(), "secret");
-        assert!(!working_dir.join(".goose").exists());
+        assert!(!working_dir.join(".hatboo").exists());
     }
 
     #[test]
@@ -813,7 +862,7 @@ mod tests {
             .unwrap();
 
         assert!(working_dir
-            .join(".goose/memory/project notes_2026.txt")
+            .join(".hatboo/memory/project notes_2026.txt")
             .is_file());
     }
 
@@ -822,7 +871,7 @@ mod tests {
     fn test_retrieve_all_skips_invalid_legacy_categories() {
         let temp_dir = tempdir().unwrap();
         let working_dir = temp_dir.path().join("working");
-        let memory_dir = working_dir.join(".goose/memory");
+        let memory_dir = working_dir.join(".hatboo/memory");
         fs::create_dir_all(&memory_dir).unwrap();
         fs::write(memory_dir.join("valid.txt"), "kept").unwrap();
         fs::write(memory_dir.join("work:api.txt"), "legacy").unwrap();

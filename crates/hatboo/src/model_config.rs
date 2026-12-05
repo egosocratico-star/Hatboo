@@ -474,13 +474,13 @@ mod daybreak_tests {
             .cloned()
     }
 
-    /// A config backed only by a temp `config.yaml`, so the machine's own goose
+    /// A config backed only by a temp `config.yaml`, so the machine's own Goose
     /// config can't leak into the result.
     fn isolated_config(yaml: &str) -> (tempfile::TempDir, Config) {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("config.yaml");
         std::fs::write(&path, yaml).unwrap();
-        let config = Config::new(&path, "goose-daybreak-test").unwrap();
+        let config = Config::new(&path, "hatboo-daybreak-test").unwrap();
         (dir, config)
     }
 

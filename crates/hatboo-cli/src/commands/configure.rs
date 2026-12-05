@@ -173,7 +173,7 @@ pub fn configure_telemetry_consent_dialog() -> anyhow::Result<bool> {
     );
     println!(
         "{}",
-        style("This helps us understand how goose is used and identify areas for improvement.")
+        style("This helps us understand how Hatboo is used and identify areas for improvement.")
             .dim()
     );
     println!();
@@ -182,7 +182,7 @@ pub fn configure_telemetry_consent_dialog() -> anyhow::Result<bool> {
         "{}",
         style("  • Operating system, version, and architecture").dim()
     );
-    println!("{}", style("  • goose version and install method").dim());
+    println!("{}", style("  • Hatboo version and install method").dim());
     println!("{}", style("  • Provider and model used").dim());
     println!(
         "{}",
@@ -300,9 +300,9 @@ fn configure_first_time_goose_mode(
     }
 
     println!();
-    cliclack::intro(style(" goose-mode ").on_cyan().black())?;
+    cliclack::intro(style(" hatboo-mode ").on_cyan().black())?;
     let _ = cliclack::log::info(
-        "goose mode controls whether goose uses tools freely or asks for your approval first.\n\
+        "Hatboo mode controls whether Hatboo uses tools freely or asks for your approval first.\n\
          Auto is the default. You can change it later in 'hatboo configure' > Hatboo settings.",
     );
     let mode = select()?;
@@ -327,7 +327,7 @@ async fn handle_manual_provider_setup(config: &Config) {
         Ok(false) => {
             let _ = config.clear();
             println!(
-                "\n  {}: We did not save your config, inspect your credentials\n   and run '{}' again to ensure goose can connect",
+                "\n  {}: We did not save your config, inspect your credentials\n   and run '{}' again to ensure Hatboo can connect",
                 style("Warning").yellow().italic(),
                 style("hatboo configure").cyan()
             );
@@ -378,7 +378,7 @@ fn print_manual_config_error(e: &anyhow::Error) {
         }
         _ => {
             println!(
-                "\n  {} {} \n  We did not save your config, inspect your credentials\n   and run '{}' again to ensure goose can connect",
+                "\n  {} {} \n  We did not save your config, inspect your credentials\n   and run '{}' again to ensure Hatboo can connect",
                 style("Error").red().italic(),
                 e,
                 style("hatboo configure").cyan()
@@ -454,7 +454,7 @@ async fn handle_existing_config() -> anyhow::Result<()> {
         .item(
             "settings",
             "Hatboo settings",
-            "Set the goose mode, Tool Output, Tool Permissions, Experiment, goose recipe github repo and more",
+            "Set the Hatboo mode, Tool Output, Tool Permissions, Experiment, Hatboo recipe github repo and more",
         )
         .interact()?;
 
@@ -703,7 +703,7 @@ fn try_store_secret(config: &Config, key_name: &str, value: String) -> anyhow::R
         Err(ConfigError::FallbackToFileStorage) => Ok(true),
         Err(e) => {
             cliclack::outro(style(format!(
-                "Failed to store {} securely: {}. Please ensure your system's secure storage is accessible. Alternatively you can run with GOOSE_DISABLE_KEYRING=true or set the key in your environment variables",
+                "Failed to store {} securely: {}. Please ensure your system's secure storage is accessible. Alternatively you can run with HATBOO_DISABLE_KEYRING=true or set the key in your environment variables",
                 key_name, e
             )).on_red().white())?;
             Ok(false)
@@ -978,8 +978,8 @@ pub async fn configure_provider_dialog() -> anyhow::Result<bool> {
         }
         Ok(models) if !models.is_empty() => select_model_from_list(&models, provider_meta)?,
         Ok(_) => {
-            let default_model =
-                std::env::var("GOOSE_MODEL").unwrap_or(provider_meta.default_model.clone());
+            let default_model = hatboo::config::env_compat::var_for_key("GOOSE_MODEL")
+                .unwrap_or(provider_meta.default_model.clone());
             cliclack::input("Enter a model from that provider:")
                 .default_input(&default_model)
                 .interact()?
@@ -1011,10 +1011,11 @@ pub async fn configure_provider_dialog() -> anyhow::Result<bool> {
     let spin = spinner();
     spin.start("Checking your configuration...");
 
-    let toolshim_enabled = std::env::var("GOOSE_TOOLSHIM")
+    let toolshim_enabled = hatboo::config::env_compat::var_for_key("GOOSE_TOOLSHIM")
         .map(|val| val == "1" || val.to_lowercase() == "true")
         .unwrap_or(false);
-    let toolshim_model = std::env::var("GOOSE_TOOLSHIM_OLLAMA_MODEL").ok();
+    let toolshim_model =
+        hatboo::config::env_compat::var_for_key("GOOSE_TOOLSHIM_OLLAMA_MODEL").ok();
 
     match test_provider_configuration(&provider_name, &model, toolshim_enabled, toolshim_model)
         .await
@@ -1036,7 +1037,7 @@ pub async fn configure_provider_dialog() -> anyhow::Result<bool> {
     }
 }
 
-/// Configure extensions that can be used with goose
+/// Configure extensions that can be used with Hatboo
 /// Dialog for toggling which extensions are enabled/disabled
 pub fn toggle_extensions_dialog() -> anyhow::Result<()> {
     for warning in hatboo::config::get_warnings() {
@@ -1369,7 +1370,7 @@ pub fn configure_extensions_dialog() -> anyhow::Result<()> {
         .item(
             "built-in",
             "Built-in Extension",
-            "Use an extension that comes with goose",
+            "Use an extension that comes with Hatboo",
         )
         .item(
             "stdio",
@@ -1459,7 +1460,7 @@ pub async fn configure_settings_dialog() -> anyhow::Result<()> {
     #[allow(unused_mut)]
     let mut setting_select = cliclack::select("What setting would you like to configure?").item(
         "goose_mode",
-        "goose mode",
+        "Hatboo mode",
         "Configure Hatboo mode",
     );
     #[cfg(feature = "telemetry")]
@@ -1498,7 +1499,7 @@ pub async fn configure_settings_dialog() -> anyhow::Result<()> {
         )
         .item(
             "recipe",
-            "goose recipe github repo",
+            "Hatboo recipe github repo",
             "Hatboo will pull recipes from this repo if not found locally.",
         )
         .interact()?;
@@ -1546,9 +1547,9 @@ pub async fn configure_settings_dialog() -> anyhow::Result<()> {
 pub fn configure_goose_mode_dialog() -> anyhow::Result<()> {
     let config = Config::global();
 
-    if std::env::var("GOOSE_MODE").is_ok() {
+    if hatboo::config::env_compat::var_for_key("GOOSE_MODE").is_ok() {
         let _ = cliclack::log::info(
-            "Notice: GOOSE_MODE environment variable is set and will override the configuration here.",
+            "Notice: HATBOO_MODE environment variable is set and will override the configuration here.",
         );
     }
 
@@ -1559,7 +1560,7 @@ pub fn configure_goose_mode_dialog() -> anyhow::Result<()> {
 }
 
 fn select_goose_mode() -> anyhow::Result<GooseMode> {
-    let mode = cliclack::select("Which goose mode would you like to configure?")
+    let mode = cliclack::select("Which Hatboo mode would you like to configure?")
         .initial_value(GooseMode::Auto)
         .item(
             GooseMode::Auto,
@@ -1592,9 +1593,9 @@ fn goose_mode_saved_message(mode: GooseMode) -> &'static str {
 pub fn configure_telemetry_dialog() -> anyhow::Result<()> {
     let config = Config::global();
 
-    if std::env::var("GOOSE_TELEMETRY_OFF").is_ok() {
+    if hatboo::config::env_compat::var_for_key("GOOSE_TELEMETRY_OFF").is_ok() {
         let _ = cliclack::log::info(
-            "Notice: GOOSE_TELEMETRY_OFF environment variable is set and will override the configuration here.",
+            "Notice: HATBOO_TELEMETRY_OFF environment variable is set and will override the configuration here.",
         );
     }
 
@@ -1614,7 +1615,7 @@ pub fn configure_telemetry_dialog() -> anyhow::Result<()> {
     config.set_param(TELEMETRY_ENABLED_KEY, enabled)?;
 
     if enabled {
-        cliclack::outro("Telemetry enabled - thank you for helping improve goose!")?;
+        cliclack::outro("Telemetry enabled - thank you for helping improve Hatboo!")?;
     } else {
         cliclack::outro("Telemetry disabled")?;
     }
@@ -1625,9 +1626,9 @@ pub fn configure_telemetry_dialog() -> anyhow::Result<()> {
 pub fn configure_tool_output_dialog() -> anyhow::Result<()> {
     let config = Config::global();
 
-    if std::env::var("GOOSE_CLI_MIN_PRIORITY").is_ok() {
+    if hatboo::config::env_compat::var_for_key("GOOSE_CLI_MIN_PRIORITY").is_ok() {
         let _ = cliclack::log::info(
-            "Notice: GOOSE_CLI_MIN_PRIORITY environment variable is set and will override the configuration here.",
+            "Notice: HATBOO_CLI_MIN_PRIORITY environment variable is set and will override the configuration here.",
         );
     }
     let tool_log_level = cliclack::select("Which tool output would you like to show?")
@@ -1658,9 +1659,9 @@ pub fn configure_tool_output_dialog() -> anyhow::Result<()> {
 pub fn configure_keyring_dialog() -> anyhow::Result<()> {
     let config = Config::global();
 
-    if std::env::var("GOOSE_DISABLE_KEYRING").is_ok() {
+    if hatboo::config::env_compat::var_for_key("GOOSE_DISABLE_KEYRING").is_ok() {
         let _ = cliclack::log::info(
-            "Notice: GOOSE_DISABLE_KEYRING environment variable is set and will override the configuration here.",
+            "Notice: HATBOO_DISABLE_KEYRING environment variable is set and will override the configuration here.",
         );
     }
 
@@ -1718,7 +1719,7 @@ pub fn configure_keyring_dialog() -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Configure experiment features that can be used with goose
+/// Configure experiment features that can be used with Hatboo
 /// Dialog for toggling which experiments are enabled/disabled
 pub fn toggle_experiments_dialog() -> anyhow::Result<()> {
     let experiments = ExperimentManager::get_all()?;
@@ -1934,7 +1935,7 @@ fn configure_recipe_dialog() -> anyhow::Result<()> {
         .ok()
         .or_else(|| config.get_param(key_name).unwrap_or(None));
     let mut recipe_repo_input = cliclack::input(
-        "Enter your goose recipe GitHub repo (owner/repo): eg: my_org/goose-recipes",
+        "Enter your Hatboo recipe GitHub repo (owner/repo): eg: my_org/hatboo-recipes",
     )
     .required(false);
     if let Some(recipe_repo) = default_recipe_repo {
@@ -2054,7 +2055,7 @@ pub async fn handle_openrouter_auth() -> anyhow::Result<()> {
                         println!("✓ Developer extension enabled");
                     }
 
-                    cliclack::outro("OpenRouter setup complete! You can now use goose.")?;
+                    cliclack::outro("OpenRouter setup complete! You can now use Hatboo.")?;
                 }
                 Err(e) => {
                     eprintln!("⚠️  Configuration test failed: {}", e);
@@ -2127,7 +2128,7 @@ pub async fn handle_tetrate_auth() -> anyhow::Result<()> {
                     }
 
                     cliclack::outro(
-                        "Tetrate Agent Router Service setup complete! You can now use goose.",
+                        "Tetrate Agent Router Service setup complete! You can now use Hatboo.",
                     )?;
                 }
                 Err(e) => {
@@ -2241,7 +2242,7 @@ fn add_provider() -> anyhow::Result<()> {
     let mut auth: Option<AuthConfig> = None;
 
     if requires_auth {
-        let auth_mode = cliclack::select("How should goose obtain credentials for this provider?")
+        let auth_mode = cliclack::select("How should Hatboo obtain credentials for this provider?")
             .item("static", "Static API key", "Enter a fixed API key now")
             .item(
                 "command",
@@ -2451,7 +2452,7 @@ mod tests {
     }
 
     fn no_prompt() -> anyhow::Result<GooseMode> {
-        panic!("goose mode prompt should not be shown");
+        panic!("Hatboo mode prompt should not be shown");
     }
 
     #[test]

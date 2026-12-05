@@ -386,9 +386,9 @@ impl oi_kit_providers::base::ProviderDescriptor for KimiCodeProvider {
             )],
         )
         .with_setup_steps(vec![
-            "Run `goose configure` and select 'Kimi Code'",
+            "Run `hatboo configure` and select 'Kimi Code'",
             "A browser window will open — log in to kimi.com and enter the displayed code",
-            "Once authorized, Goose will save your token automatically",
+            "Once authorized, Hatboo will save your token automatically",
         ])
     }
 }
@@ -530,7 +530,7 @@ mod tests {
             client: Client::new(),
             token_cache: TokenCache {
                 path: std::env::temp_dir()
-                    .join(format!("goose-kimicode-test-{}.json", Uuid::new_v4())),
+                    .join(format!("hatboo-kimicode-test-{}.json", Uuid::new_v4())),
             },
             cached_token: tokio::sync::Mutex::new(None),
             device_id: device_id.to_string(),

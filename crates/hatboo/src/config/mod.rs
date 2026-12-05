@@ -1,5 +1,6 @@
 pub mod base;
 pub mod declarative_providers;
+pub mod env_compat;
 mod experiments;
 pub mod extension_install;
 pub mod extensions;

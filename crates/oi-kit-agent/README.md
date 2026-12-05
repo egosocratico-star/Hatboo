@@ -196,13 +196,13 @@ discovery is not a secure file-open API.
 
 On native targets, `extension` provides stdio/HTTP transport configuration,
 environment filtering, and secret resolution through `ExtensionConfigResolver`.
-Goose composes these transport configs with its own builtin/platform variants,
+Hatboo composes these transport configs with its own builtin/platform variants,
 keeping the persisted application schema unchanged.
 
 `action_required_manager`, `subprocess`, and `tool_visibility` provide shared MCP
 support without application persistence, builtin factories, or container policy.
-The extension manager itself still lives in Goose; the next extraction moves it
-behind an application adapter without adding Goose-only config variants to oi-kit.
+The extension manager itself still lives in Hatboo; the next extraction moves it
+behind an application adapter without adding Hatboo-only config variants to oi-kit.
 
 ## WebAssembly
 
@@ -224,5 +224,5 @@ from JavaScript. Some things differ from native:
 - `compaction` is not available: `oi-kit-context-management` does not build on
   wasm32 yet.
 
-The reference assembly of these pieces is `goose::agents::state_machine` in the
-[`goose`](../goose) crate.
+The reference assembly of these pieces is `hatboo::agents::state_machine` in the
+[`hatboo`](../hatboo) crate.

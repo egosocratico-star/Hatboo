@@ -47,14 +47,14 @@ use hatboo::session::SessionManager;
 use std::io::Read;
 use std::path::PathBuf;
 #[cfg(feature = "acp-http")]
-const GOOSE_SERVER_SECRET_KEY_ENV: &str = "GOOSE_SERVER__SECRET_KEY";
+const HATBOO_SERVER_SECRET_KEY_ENV: &str = "HATBOO_SERVER__SECRET_KEY";
 
 #[cfg(feature = "acp-http")]
 fn generate_serve_secret_key() -> String {
     use rand::distr::{Alphanumeric, SampleString};
 
     format!(
-        "goose-acp-{}",
+        "hatboo-acp-{}",
         Alphanumeric.sample_string(&mut rand::rng(), 32)
     )
 }
@@ -269,7 +269,7 @@ pub struct InputOptions {
     #[arg(
         long,
         value_name = "KEY=VALUE",
-        help = "Dynamic parameters (e.g., --params username=alice --params channel_name=goose-channel)",
+        help = "Dynamic parameters (e.g., --params username=alice --params channel_name=hatboo-channel)",
         long_help = "Key-value parameters to pass to the recipe file. Can be specified multiple times.",
         action = clap::ArgAction::Append,
         value_parser = parse_key_val,
@@ -281,7 +281,7 @@ pub struct InputOptions {
         long = "sub-recipe",
         value_name = "RECIPE",
         help = "Sub-recipe name or file path (can be specified multiple times)",
-        long_help = "Specify sub-recipes to include alongside the main recipe. Can be:\n  - Recipe names from GitHub (if GOOSE_RECIPE_GITHUB_REPO is configured)\n  - Local file paths to YAML files\nCan be specified multiple times to include multiple sub-recipes.",
+        long_help = "Specify sub-recipes to include alongside the main recipe. Can be:\n  - Recipe names from GitHub (if HATBOO_RECIPE_GITHUB_REPO is configured)\n  - Local file paths to YAML files\nCan be specified multiple times to include multiple sub-recipes.",
         action = clap::ArgAction::Append
     )]
     pub additional_sub_recipes: Vec<String>,
@@ -340,7 +340,7 @@ pub struct ModelOptions {
         long = "provider",
         value_name = "PROVIDER",
         help = "Specify the LLM provider to use (e.g., 'openai', 'anthropic')",
-        long_help = "Override the GOOSE_PROVIDER environment variable for this run. Available providers include openai, anthropic, ollama, databricks, gemini-cli, claude-code, and others."
+        long_help = "Override the HATBOO_PROVIDER environment variable for this run. Available providers include openai, anthropic, ollama, databricks, gemini-cli, claude-code, and others."
     )]
     pub provider: Option<String>,
 
@@ -349,7 +349,7 @@ pub struct ModelOptions {
         long = "model",
         value_name = "MODEL",
         help = "Specify the model to use (e.g., 'gpt-4o', 'claude-sonnet-4-20250514')",
-        long_help = "Override the GOOSE_MODEL environment variable for this run. The model must be supported by the specified provider."
+        long_help = "Override the HATBOO_MODEL environment variable for this run. The model must be supported by the specified provider."
     )]
     pub model: Option<String>,
 }
@@ -709,7 +709,7 @@ enum GatewayCommand {
 
 #[derive(Subcommand)]
 enum PluginCommand {
-    /// Import an MCP Registry server.json as enabled goose extensions
+    /// Import an MCP Registry server.json as enabled Hatboo extensions
     #[command(about = "Import an MCP Registry server.json")]
     ImportServer {
         #[arg(help = "Path to server.json, or - for stdin")]
@@ -899,7 +899,7 @@ enum Command {
     #[command(about = "Configure Hatboo settings")]
     Configure {},
 
-    /// Display goose configuration information
+    /// Display Hatboo configuration information
     #[command(about = "Display Hatboo information")]
     Info {
         /// Show verbose information including current configuration
@@ -985,7 +985,7 @@ enum Command {
 
         #[arg(
             long = "dangerously-unauthenticated",
-            help = "Start the ACP endpoint without requiring GOOSE_SERVER__SECRET_KEY"
+            help = "Start the ACP endpoint without requiring HATBOO_SERVER__SECRET_KEY"
         )]
         dangerously_unauthenticated: bool,
 
@@ -1000,11 +1000,11 @@ enum Command {
         #[arg(long, help = "Enable scheduled recipe execution")]
         enable_scheduler: bool,
 
-        /// Also expose this server over goose roam (p2p) so paired devices can connect remotely
+        /// Also expose this server over Hatboo roam (p2p) so paired devices can connect remotely
         #[cfg(feature = "roaming")]
         #[arg(
             long,
-            help = "Also expose this server over goose roam (p2p) so paired devices can connect remotely"
+            help = "Also expose this server over Hatboo roam (p2p) so paired devices can connect remotely"
         )]
         roam: bool,
     },
@@ -1292,7 +1292,7 @@ enum TermCommand {
                         let init = ($nu.cache-dir | path join \"hatboo-term-init.nu\")\n  \
                         ^hatboo term init nu | save --force $init\n  \
                         source $init\n\n\
-                      With --default (anything typed that isn't a command goes to goose):\n  \
+                      With --default (anything typed that isn't a command goes to Hatboo):\n  \
                         echo 'eval \"$(hatboo term init zsh --default)\"' >> ~/.zshrc\n  \
                         ^hatboo term init nu --default | save --force $init"
     )]
@@ -1304,11 +1304,11 @@ enum TermCommand {
         #[arg(short, long, help = "Name for the terminal session")]
         name: Option<String>,
 
-        /// Make goose the default handler for unknown commands
+        /// Make Hatboo the default handler for unknown commands
         #[arg(
             long = "default",
-            help = "Make goose the default handler for unknown commands",
-            long_help = "When enabled, anything you type that isn't a valid command will be sent to goose. Supported for zsh, bash, and nu."
+            help = "Make Hatboo the default handler for unknown commands",
+            long_help = "When enabled, anything you type that isn't a valid command will be sent to Hatboo. Supported for zsh, bash, and nu."
         )]
         default: bool,
 
@@ -1316,7 +1316,7 @@ enum TermCommand {
         #[arg(
             long = "dangerous-include-history",
             help = "Record recent shell commands as context for @hatboo",
-            long_help = "When enabled, goose records recent shell commands and includes them as \
+            long_help = "When enabled, Hatboo records recent shell commands and includes them as \
                          context when you ask @hatboo a question.\n\n\
                          WARNING: command lines can contain credentials and other sensitive data, \
                          which will be sent to the configured model provider."
@@ -1341,7 +1341,7 @@ enum TermCommand {
                         @g why did that fail  # short alias"
     )]
     Run {
-        /// The prompt to send to goose (multiple words allowed without quotes)
+        /// The prompt to send to Hatboo (multiple words allowed without quotes)
         #[arg(required = true, num_args = 1..)]
         prompt: Vec<String>,
     },
@@ -1512,12 +1512,15 @@ async fn handle_mcp_probe(extension_command: String, script_path: Option<String>
     }
 
     if let Some(client_id) = &script.oauth.client_id {
+        std::env::set_var("HATBOO_MCP_OAUTH_CLIENT_ID", client_id);
         std::env::set_var("GOOSE_MCP_OAUTH_CLIENT_ID", client_id);
     }
     if let Some(client_secret) = &script.oauth.client_secret {
+        std::env::set_var("HATBOO_MCP_OAUTH_CLIENT_SECRET", client_secret);
         std::env::set_var("GOOSE_MCP_OAUTH_CLIENT_SECRET", client_secret);
     }
     if let Some(client_metadata_url) = &script.oauth.client_metadata_url {
+        std::env::set_var("HATBOO_MCP_OAUTH_CLIENT_METADATA_URL", client_metadata_url);
         std::env::set_var("GOOSE_MCP_OAUTH_CLIENT_METADATA_URL", client_metadata_url);
     }
 
@@ -1685,7 +1688,7 @@ fn spawn_roam_share(
                     if !standing_by {
                         standing_by = true;
                         eprintln!(
-                            "another goose process owns the roaming endpoint; standing by to take over if it exits"
+                            "another Hatboo process owns the roaming endpoint; standing by to take over if it exits"
                         );
                     }
                 }
@@ -1731,7 +1734,7 @@ async fn start_roam_share(
     .await?;
 
     let agent_id = node.endpoint_id().to_string();
-    // Roaming sessions run where `goose serve` was started: the connector's
+    // Roaming sessions run where `hatboo serve` was started: the connector's
     // machine-local path is meaningless on this host, and the serve-wide
     // server keeps `session_cwd: None` for local ACP clients.
     let session_cwd =
@@ -1821,19 +1824,19 @@ async fn handle_serve_command(args: ServeCommandArgs) -> Result<()> {
         session_cwd: None,
         enable_scheduler,
     }));
-    let env_secret = std::env::var(GOOSE_SERVER_SECRET_KEY_ENV)
+    let env_secret = hatboo::config::env_compat::var_for_key(HATBOO_SERVER_SECRET_KEY_ENV)
         .ok()
         .map(|secret| secret.trim().to_string())
         .filter(|secret| !secret.is_empty());
     let require_token = env_secret.is_some();
     if !require_token && !dangerously_unauthenticated {
         anyhow::bail!(
-            "{GOOSE_SERVER_SECRET_KEY_ENV} must be set to start `goose serve`; pass --dangerously-unauthenticated to run without ACP authentication"
+            "{HATBOO_SERVER_SECRET_KEY_ENV} must be set to start `hatboo serve`; pass --dangerously-unauthenticated to run without ACP authentication"
         );
     }
     if dangerously_unauthenticated && !require_token {
         warn!(
-            "{GOOSE_SERVER_SECRET_KEY_ENV} is not set and --dangerously-unauthenticated was passed; the ACP endpoint will accept unauthenticated connections"
+            "{HATBOO_SERVER_SECRET_KEY_ENV} is not set and --dangerously-unauthenticated was passed; the ACP endpoint will accept unauthenticated connections"
         );
     }
     let additional_allowed_origins = allowed_origins
@@ -1867,11 +1870,11 @@ async fn handle_serve_command(args: ServeCommandArgs) -> Result<()> {
 
     let config = Config::global();
     let tls_cert_path =
-        tls_cert_path.or_else(|| config.get_param::<String>("GOOSE_TLS_CERT_PATH").ok());
+        tls_cert_path.or_else(|| config.get_param::<String>("HATBOO_TLS_CERT_PATH").ok());
     let tls_key_path =
-        tls_key_path.or_else(|| config.get_param::<String>("GOOSE_TLS_KEY_PATH").ok());
+        tls_key_path.or_else(|| config.get_param::<String>("HATBOO_TLS_KEY_PATH").ok());
     let tls = tls
-        || config.get_param::<bool>("GOOSE_TLS").unwrap_or(false)
+        || config.get_param::<bool>("HATBOO_TLS").unwrap_or(false)
         || tls_cert_path.is_some()
         || tls_key_path.is_some();
 
@@ -2898,7 +2901,7 @@ async fn handle_local_models_command(command: LocalModelsCommand) -> Result<()> 
                         format_size(variant.size_bytes)
                     );
                     println!(
-                        "    Download: goose local-models download '{}'",
+                        "    Download: hatboo local-models download '{}'",
                         variant.download_id
                     );
                 } else {
@@ -2929,7 +2932,7 @@ async fn handle_local_models_command(command: LocalModelsCommand) -> Result<()> 
                     );
                     if variant.supported {
                         println!(
-                            "    Download: goose local-models download '{}'",
+                            "    Download: hatboo local-models download '{}'",
                             variant.download_id
                         );
                     }
@@ -3189,7 +3192,7 @@ mod tests {
 
     #[test]
     fn completion_command_accepts_nushell_alias() {
-        let cli = Cli::try_parse_from(["goose", "completion", "nushell"]).expect("parse failed");
+        let cli = Cli::try_parse_from(["hatboo", "completion", "nushell"]).expect("parse failed");
 
         match cli.command {
             Some(Command::Completion {
@@ -3203,7 +3206,7 @@ mod tests {
     #[test]
     fn session_resume_accepts_provider_and_model_overrides() {
         let cli = Cli::try_parse_from([
-            "goose",
+            "hatboo",
             "session",
             "--resume",
             "--provider",
@@ -3227,7 +3230,7 @@ mod tests {
 
     #[test]
     fn session_accepts_provider_override_without_resume() {
-        let cli = Cli::try_parse_from(["goose", "session", "--provider", "openai"])
+        let cli = Cli::try_parse_from(["hatboo", "session", "--provider", "openai"])
             .expect("provider override should work for a new session");
 
         match cli.command {
@@ -3243,7 +3246,7 @@ mod tests {
 
     #[test]
     fn session_accepts_model_override_without_resume() {
-        let cli = Cli::try_parse_from(["goose", "session", "--model", "gpt-5.4"])
+        let cli = Cli::try_parse_from(["hatboo", "session", "--model", "gpt-5.4"])
             .expect("model override should work for a new session");
 
         match cli.command {
@@ -3259,7 +3262,7 @@ mod tests {
 
     #[test]
     fn session_accepts_system_prompt() {
-        let cli = Cli::try_parse_from(["goose", "session", "--system", "extra instructions"])
+        let cli = Cli::try_parse_from(["hatboo", "session", "--system", "extra instructions"])
             .expect("system prompt should work for a new session");
 
         match cli.command {
@@ -3275,11 +3278,11 @@ mod tests {
         let mut cmd = Cli::command();
         let mut buffer = Vec::new();
 
-        CompletionShell::Nu.generate(&mut cmd, "goose", &mut buffer);
+        CompletionShell::Nu.generate(&mut cmd, "hatboo", &mut buffer);
 
         let script = String::from_utf8(buffer).expect("utf8");
         assert!(script.contains("module completions"));
-        assert!(script.contains("export extern goose"));
+        assert!(script.contains("export extern hatboo"));
         assert!(script.contains("export use completions *"));
     }
 
@@ -3313,7 +3316,7 @@ mod tests {
 
     #[test]
     fn skills_command_accepts_list_subcommand() {
-        let cli = Cli::try_parse_from(["goose", "skills", "list"]).expect("parse failed");
+        let cli = Cli::try_parse_from(["hatboo", "skills", "list"]).expect("parse failed");
 
         match cli.command {
             Some(Command::Skills {
@@ -3325,7 +3328,7 @@ mod tests {
 
     #[test]
     fn odd_command_accepts_classify_subcommand() {
-        let cli = Cli::try_parse_from(["goose", "odd", "classify", "añade un botón"])
+        let cli = Cli::try_parse_from(["hatboo", "odd", "classify", "añade un botón"])
             .expect("parse failed");
 
         match cli.command {
@@ -3339,7 +3342,7 @@ mod tests {
     #[test]
     fn odd_new_collects_repeated_spec_and_task_flags() {
         let cli = Cli::try_parse_from([
-            "goose",
+            "hatboo",
             "odd",
             "new",
             "exportar-csv",
@@ -3377,10 +3380,11 @@ mod tests {
 
     #[test]
     fn odd_done_requires_commit() {
-        assert!(Cli::try_parse_from(["goose", "odd", "done", "doc", "T1"]).is_err());
+        assert!(Cli::try_parse_from(["hatboo", "odd", "done", "doc", "T1"]).is_err());
 
-        let cli = Cli::try_parse_from(["goose", "odd", "done", "doc", "T1", "--commit", "a1b2c3d"])
-            .expect("parse failed");
+        let cli =
+            Cli::try_parse_from(["hatboo", "odd", "done", "doc", "T1", "--commit", "a1b2c3d"])
+                .expect("parse failed");
 
         match cli.command {
             Some(Command::Odd {
@@ -3394,7 +3398,7 @@ mod tests {
     #[test]
     fn serve_command_accepts_dangerously_unauthenticated_flag() {
         let cli = Cli::try_parse_from([
-            "goose",
+            "hatboo",
             "serve",
             "--dangerously-unauthenticated",
             "--allowed-origin",

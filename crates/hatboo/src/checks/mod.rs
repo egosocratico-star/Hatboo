@@ -268,6 +268,7 @@ fn read_review_md(path: &Path, canonical_repo_root: &Path) -> Result<Option<Stri
 pub fn global_checks_dirs() -> Vec<PathBuf> {
     let mut dirs = Vec::new();
     if let Some(home) = dirs_home() {
+        dirs.push(home.join(".config").join("hatboo").join("checks"));
         dirs.push(home.join(".config").join("goose").join("checks"));
         dirs.push(home.join(".config").join("agents").join("checks"));
     }
@@ -421,7 +422,7 @@ fn read_checks_dir(
             Err(e) => match mode {
                 LoadMode::Strict => return Err(e),
                 LoadMode::Lenient => {
-                    eprintln!("goose: skipping check {}: {e}", path.display());
+                    eprintln!("hatboo: skipping check {}: {e}", path.display());
                 }
             },
         }

@@ -448,6 +448,7 @@ fn is_global_agent_file(path: &Path) -> bool {
     global_roots.push(Paths::agents_dir());
     if let Some(home) = dirs::home_dir() {
         global_roots.push(home.join(".agents").join("agents"));
+        global_roots.push(home.join(".hatboo").join("agents"));
         global_roots.push(home.join(".goose").join("agents"));
         global_roots.push(home.join(".claude").join("agents"));
     }
@@ -482,7 +483,7 @@ fn resolve_agent_file_with_roots(
     let in_agent_dir = parent_name == Some("agents")
         && matches!(
             grandparent_name,
-            Some(".goose") | Some(".claude") | Some(".agents")
+            Some(".hatboo") | Some(".goose") | Some(".claude") | Some(".agents")
         );
     let in_additional_root = additional_roots
         .iter()
@@ -515,6 +516,7 @@ fn list_agent_dirs(
         };
         if let Some(working_dir) = working_dir {
             push(working_dir.join(".agents").join("agents"), false);
+            push(working_dir.join(".hatboo").join("agents"), false);
             push(working_dir.join(".goose").join("agents"), false);
             push(working_dir.join(".claude").join("agents"), false);
         }
@@ -522,6 +524,7 @@ fn list_agent_dirs(
         push(Paths::agents_dir(), true);
         if let Some(home) = dirs::home_dir() {
             push(home.join(".agents").join("agents"), true);
+            push(home.join(".hatboo").join("agents"), true);
             push(home.join(".goose").join("agents"), true);
             push(home.join(".claude").join("agents"), true);
         }
@@ -1244,6 +1247,11 @@ mod tests {
     use super::*;
     use tempfile::TempDir;
 
+    /// Normalizes separators so path assertions work on Windows and Unix.
+    fn normalized(path: &str) -> String {
+        path.replace('\\', "/")
+    }
+
     fn write_agent(path: &Path, name: &str, description: &str) {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(
@@ -1260,7 +1268,7 @@ mod tests {
 
         let tmp = TempDir::new().unwrap();
         let project = tmp.path().join("project");
-        for source_dir in [".agents", ".goose", ".claude"] {
+        for source_dir in [".agents", ".hatboo", ".goose", ".claude"] {
             let external_root = tmp.path().join(format!("external-{source_dir}"));
             write_agent(
                 &external_root.join(format!("{source_dir}.md")),
@@ -1279,9 +1287,12 @@ mod tests {
         )
         .unwrap();
 
-        assert!(!listed
-            .iter()
-            .any(|source| { matches!(source.name.as_str(), ".agents" | ".goose" | ".claude") }));
+        assert!(!listed.iter().any(|source| {
+            matches!(
+                source.name.as_str(),
+                ".agents" | ".hatboo" | ".goose" | ".claude"
+            )
+        }));
     }
 
     #[cfg(unix)]
@@ -1291,7 +1302,7 @@ mod tests {
 
         let tmp = TempDir::new().unwrap();
         let project = tmp.path().join("project");
-        for source_dir in [".agents", ".goose", ".claude"] {
+        for source_dir in [".agents", ".hatboo", ".goose", ".claude"] {
             let external_agent = tmp.path().join(format!("external-{source_dir}.md"));
             write_agent(&external_agent, source_dir, "external");
             let agent_root = project.join(source_dir).join("agents");
@@ -1306,9 +1317,12 @@ mod tests {
         )
         .unwrap();
 
-        assert!(!listed
-            .iter()
-            .any(|source| { matches!(source.name.as_str(), ".agents" | ".goose" | ".claude") }));
+        assert!(!listed.iter().any(|source| {
+            matches!(
+                source.name.as_str(),
+                ".agents" | ".hatboo" | ".goose" | ".claude"
+            )
+        }));
     }
 
     #[cfg(unix)]
@@ -1414,6 +1428,7 @@ mod tests {
         let project = tmp.path().join("project");
         for (source_dir, unique_name) in [
             (".agents", "Agents unique"),
+            (".hatboo", "Hatboo unique"),
             (".goose", "Goose unique"),
             (".claude", "Claude unique"),
         ] {
@@ -1433,7 +1448,12 @@ mod tests {
         )
         .unwrap();
 
-        for name in ["Agents unique", "Goose unique", "Claude unique"] {
+        for name in [
+            "Agents unique",
+            "Hatboo unique",
+            "Goose unique",
+            "Claude unique",
+        ] {
             let source = listed.iter().find(|source| source.name == name).unwrap();
             assert!(!source.global);
         }
@@ -1798,12 +1818,12 @@ mod tests {
         let listed = list_sources(Some(SourceType::BuiltinSkill), None, false).unwrap();
         let builtin = listed
             .iter()
-            .find(|source| source.name == "goose-doc-guide")
-            .expect("expected goose-doc-guide builtin skill");
+            .find(|source| source.name == "hatboo-doc-guide")
+            .expect("expected hatboo-doc-guide builtin skill");
 
         assert_eq!(builtin.source_type, SourceType::BuiltinSkill);
         assert!(builtin.global);
-        assert_eq!(builtin.path, "builtin://skills/goose-doc-guide");
+        assert_eq!(builtin.path, "builtin://skills/hatboo-doc-guide");
         assert!(builtin.supporting_files.is_empty());
         assert!(!builtin.content.is_empty());
     }
@@ -1823,12 +1843,12 @@ mod tests {
         let skill_dir = project
             .join(".agents")
             .join("skills")
-            .join("goose-doc-guide");
+            .join("hatboo-doc-guide");
         std::fs::create_dir_all(&skill_dir).unwrap();
         std::fs::write(
             skill_dir.join("SKILL.md"),
             build_skill_md(
-                "goose-doc-guide",
+                "hatboo-doc-guide",
                 "project override",
                 "Use project docs",
                 &HashMap::new(),
@@ -1844,7 +1864,7 @@ mod tests {
         .unwrap();
         assert!(!builtins
             .iter()
-            .any(|source| source.name == "goose-doc-guide"));
+            .any(|source| source.name == "hatboo-doc-guide"));
 
         let skills = list_sources(
             Some(SourceType::Skill),
@@ -1854,7 +1874,7 @@ mod tests {
         .unwrap();
         let project_skill = skills
             .iter()
-            .find(|source| source.name == "goose-doc-guide")
+            .find(|source| source.name == "hatboo-doc-guide")
             .expect("expected project skill");
         assert_eq!(project_skill.source_type, SourceType::Skill);
         assert_eq!(project_skill.description, "project override");
@@ -1991,7 +2011,7 @@ mod tests {
             .iter()
             .find(|source| source.name == "test-skill" && !source.global)
             .unwrap();
-        assert!(skill.path.contains(".agents/skills"));
+        assert!(normalized(&skill.path).contains(".agents/skills"));
         assert_eq!(skill.description, "from agents");
     }
 
@@ -2032,7 +2052,7 @@ mod tests {
             .filter(|source| source.name == "shared-skill" && !source.global)
             .collect();
         assert_eq!(matching.len(), 1);
-        assert!(matching[0].path.contains(".agents/skills"));
+        assert!(normalized(&matching[0].path).contains(".agents/skills"));
         assert_eq!(matching[0].description, "preferred");
 
         let exported = export_source(SourceType::Skill, matching[0].path.as_str()).unwrap();

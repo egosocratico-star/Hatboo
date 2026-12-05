@@ -1,6 +1,7 @@
-//! Importers for non-goose session formats.
+//! Importers for foreign session formats.
 //!
-//! Goose's native session export is a JSON-serialized [`crate::session::Session`].
+//! Hatboo's native session export (the same format older Goose versions wrote) is a
+//! JSON-serialized [`crate::session::Session`].
 //! These submodules let users also import sessions exported by other coding
 //! agents — currently:
 //!
@@ -8,7 +9,7 @@
 //! - **Codex** (`.jsonl` rollouts under `~/.codex/sessions/YYYY/MM/DD/...`)
 //! - **Pi** (`.jsonl` files under `~/.pi/agent/sessions/...`)
 //!
-//! The strategy is to convert any supported foreign format into goose's
+//! The strategy is to convert any supported foreign format into Hatboo's
 //! native [`Session`] JSON, then hand it off to the existing
 //! `SessionManager::import_session` pipeline.
 
@@ -72,7 +73,7 @@ pub(crate) fn build_session_json(session: ImportedSession) -> Value {
 /// Detected import source format.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ImportFormat {
-    /// Native goose session export — a JSON object representing a `Session`.
+    /// Native Hatboo session export (legacy Goose format) — a JSON object representing a `Session`.
     Goose,
     /// Claude Code `.jsonl` transcript (one JSON object per line, no header).
     ClaudeCode,
@@ -146,7 +147,7 @@ pub fn detect_format(content: &str) -> ImportFormat {
     ImportFormat::Goose
 }
 
-/// Convert any supported foreign format to a goose-native session JSON string.
+/// Convert any supported foreign format to a Hatboo-native session JSON string.
 pub fn convert_to_goose_session_json(content: &str) -> Result<String> {
     match detect_format(content) {
         ImportFormat::Goose => Ok(upgrade_legacy_token_fields(content)),
@@ -156,7 +157,7 @@ pub fn convert_to_goose_session_json(content: &str) -> Result<String> {
     }
 }
 
-/// Exports from goose versions before `usage`/`accumulated_usage` existed
+/// Exports from Hatboo (or Goose) versions before `usage`/`accumulated_usage` existed
 /// store token counts as flat fields.
 fn upgrade_legacy_token_fields(content: &str) -> String {
     let Ok(Value::Object(mut obj)) = serde_json::from_str::<Value>(content) else {

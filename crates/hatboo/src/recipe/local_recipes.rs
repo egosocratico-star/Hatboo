@@ -9,31 +9,33 @@ use crate::recipe::Recipe;
 use crate::recipe::RECIPE_FILE_EXTENSIONS;
 use crate::skills::{create_source_file, write_source_file};
 
-const GOOSE_RECIPE_PATH_ENV_VAR: &str = "GOOSE_RECIPE_PATH";
+const RECIPE_PATH_ENV_VAR: &str = "GOOSE_RECIPE_PATH";
 
 pub fn get_recipe_library_dir(is_global: bool) -> PathBuf {
     if is_global {
         Paths::config_dir().join("recipes")
     } else {
-        env::current_dir().unwrap().join(".goose/recipes")
+        env::current_dir().unwrap().join(".hatboo/recipes")
     }
 }
 
 fn local_recipe_dirs() -> Vec<PathBuf> {
     let mut local_dirs = vec![PathBuf::from(".")];
 
-    if let Ok(recipe_path_env) = env::var(GOOSE_RECIPE_PATH_ENV_VAR) {
+    if let Ok(recipe_path_env) = crate::config::env_compat::var_for_key(RECIPE_PATH_ENV_VAR) {
         let path_separator = if cfg!(windows) { ';' } else { ':' };
         local_dirs.extend(recipe_path_env.split(path_separator).map(PathBuf::from));
     }
     local_dirs.push(get_recipe_library_dir(true));
     local_dirs.push(get_recipe_library_dir(false));
 
-    // Also scan .agents/recipes/ for consistency with the .agents/ convention
+    // Legacy Goose recipes, then the .agents/ convention.
     if let Ok(cwd) = env::current_dir() {
+        local_dirs.push(cwd.join(".goose/recipes"));
         local_dirs.push(cwd.join(".agents/recipes"));
     }
     if let Some(home) = dirs::home_dir() {
+        local_dirs.push(home.join(".goose/recipes"));
         local_dirs.push(home.join(".agents/recipes"));
     }
 

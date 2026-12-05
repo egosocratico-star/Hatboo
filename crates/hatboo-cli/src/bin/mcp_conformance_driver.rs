@@ -100,23 +100,28 @@ fn main() {
     let scenario = std::env::var("MCP_CONFORMANCE_SCENARIO").ok();
     let script = script_for_scenario(scenario.as_deref());
 
-    let goose = std::env::var("GOOSE_BIN").unwrap_or_else(|_| "target/debug/goose".to_string());
+    let hatboo = std::env::var("HATBOO_BIN")
+        .or_else(|_| std::env::var("GOOSE_BIN"))
+        .unwrap_or_else(|_| "target/debug/hatboo".to_string());
     let path_root = tempfile::Builder::new()
-        .prefix("goose-mcp-conformance-")
+        .prefix("hatboo-mcp-conformance-")
         .tempdir()
         .unwrap_or_else(|err| {
-            eprintln!("failed to create temporary GOOSE_PATH_ROOT: {err}");
+            eprintln!("failed to create temporary HATBOO_PATH_ROOT: {err}");
             std::process::exit(1);
         });
-    let mut child = Command::new(&goose)
+    let mut child = Command::new(&hatboo)
         .args(["mcp-probe", target, "--script", "-"])
+        .env("HATBOO_OAUTH_AUTOMATIC_CALLBACK", "1")
         .env("GOOSE_OAUTH_AUTOMATIC_CALLBACK", "1")
+        .env("HATBOO_DISABLE_KEYRING", "1")
         .env("GOOSE_DISABLE_KEYRING", "1")
+        .env("HATBOO_PATH_ROOT", path_root.path())
         .env("GOOSE_PATH_ROOT", path_root.path())
         .stdin(Stdio::piped())
         .spawn()
         .unwrap_or_else(|err| {
-            eprintln!("failed to spawn {goose}: {err}");
+            eprintln!("failed to spawn {hatboo}: {err}");
             std::process::exit(1);
         });
 
@@ -125,8 +130,8 @@ fn main() {
         .take()
         .expect("stdin was piped")
         .write_all(script.to_string().as_bytes())
-        .expect("write probe script to goose stdin");
+        .expect("write probe script to Hatboo stdin");
 
-    let status = child.wait().expect("wait for goose");
+    let status = child.wait().expect("wait for Hatboo");
     std::process::exit(status.code().unwrap_or(1));
 }

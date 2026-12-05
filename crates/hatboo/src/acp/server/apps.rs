@@ -1,6 +1,6 @@
 use super::*;
 use crate::config::paths::Paths;
-use crate::hatboo_apps::{fetch_mcp_apps, mark_deletable_apps, GooseApp, McpAppCache};
+use crate::hatboo_apps::{fetch_mcp_apps, mark_deletable_apps, HatbooApp, McpAppCache};
 
 const APPS_EXTENSION_NAME: &str = "apps";
 
@@ -88,7 +88,7 @@ impl AcpConnection {
         req: AppsImportRequest,
     ) -> Result<AppsImportResponse, agent_client_protocol::Error> {
         let cache = McpAppCache::new().internal_err_ctx("Failed to access app cache")?;
-        let mut app = GooseApp::from_html(&req.html)
+        let mut app = HatbooApp::from_html(&req.html)
             .map_err(|error| agent_client_protocol::Error::invalid_params().data(error))?;
 
         let original_name = app.resource.name.clone();
@@ -240,7 +240,7 @@ fn delete_app_html_file(app_name: &str) -> Result<(), agent_client_protocol::Err
 }
 
 fn apps_to_values(
-    apps: Vec<GooseApp>,
+    apps: Vec<HatbooApp>,
 ) -> Result<Vec<serde_json::Value>, agent_client_protocol::Error> {
     apps.into_iter()
         .map(serde_json::to_value)

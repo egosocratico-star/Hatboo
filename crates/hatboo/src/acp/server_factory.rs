@@ -43,7 +43,7 @@ impl AcpServer {
     }
 
     /// Builds the services, and with them the scheduler, before any client connects, so
-    /// a headless `goose serve` runs scheduled jobs; on failure the first connection retries.
+    /// a headless `hatboo serve` runs scheduled jobs; on failure the first connection retries.
     pub async fn start_scheduler(&self) -> Result<()> {
         self.services().await.map(|_| ())
     }

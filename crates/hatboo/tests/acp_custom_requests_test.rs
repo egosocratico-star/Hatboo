@@ -1001,7 +1001,7 @@ fn test_custom_list_builtin_skill_sources() {
             .expect("missing sources array");
         let builtin = sources
             .iter()
-            .find(|source| source.get("name") == Some(&serde_json::json!("goose-doc-guide")))
+            .find(|source| source.get("name") == Some(&serde_json::json!("hatboo-doc-guide")))
             .expect("expected goose-doc-guide builtin skill");
 
         assert_eq!(
@@ -1011,7 +1011,7 @@ fn test_custom_list_builtin_skill_sources() {
         assert_eq!(builtin.get("global"), Some(&serde_json::json!(true)));
         assert_eq!(
             builtin.get("path"),
-            Some(&serde_json::json!("builtin://skills/goose-doc-guide"))
+            Some(&serde_json::json!("builtin://skills/hatboo-doc-guide"))
         );
     });
 }

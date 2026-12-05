@@ -254,35 +254,40 @@ pub fn discover_filesystem_sources(working_dir: &Path) -> Vec<SourceEntry> {
     let config = Paths::config_dir();
 
     let local_recipe_dirs: Vec<PathBuf> = vec![
+        working_dir.join(".hatboo/recipes"),
         working_dir.join(".goose/recipes"),
         working_dir.join(".agents/recipes"),
     ];
 
-    let global_recipe_dirs: Vec<PathBuf> = std::env::var("GOOSE_RECIPE_PATH")
-        .ok()
-        .into_iter()
-        .flat_map(|p| {
-            let sep = if cfg!(windows) { ';' } else { ':' };
-            p.split(sep).map(PathBuf::from).collect::<Vec<_>>()
-        })
-        .chain(
-            [
-                home.as_ref().map(|h| h.join(".goose/recipes")),
-                Some(config.join("recipes")),
-                home.as_ref().map(|h| h.join(".agents/recipes")),
-            ]
+    let global_recipe_dirs: Vec<PathBuf> =
+        crate::config::env_compat::var_for_key("GOOSE_RECIPE_PATH")
+            .ok()
             .into_iter()
-            .flatten(),
-        )
-        .collect();
+            .flat_map(|p| {
+                let sep = if cfg!(windows) { ';' } else { ':' };
+                p.split(sep).map(PathBuf::from).collect::<Vec<_>>()
+            })
+            .chain(
+                [
+                    home.as_ref().map(|h| h.join(".hatboo/recipes")),
+                    home.as_ref().map(|h| h.join(".goose/recipes")),
+                    Some(config.join("recipes")),
+                    home.as_ref().map(|h| h.join(".agents/recipes")),
+                ]
+                .into_iter()
+                .flatten(),
+            )
+            .collect();
 
     let local_agent_dirs: Vec<PathBuf> = vec![
+        working_dir.join(".hatboo/agents"),
         working_dir.join(".goose/agents"),
         working_dir.join(".claude/agents"),
         working_dir.join(".agents/agents"),
     ];
 
     let global_agent_dirs: Vec<PathBuf> = [
+        home.as_ref().map(|h| h.join(".hatboo/agents")),
         home.as_ref().map(|h| h.join(".goose/agents")),
         home.as_ref().map(|h| h.join(".agents/agents")),
         Some(config.join("agents")),
@@ -510,7 +515,7 @@ impl SummonClient {
                 "max_turns": {
                     "type": "integer",
                     "minimum": 1,
-                    "description": "Maximum turns for this delegate. Overrides recipe settings.max_turns and GOOSE_SUBAGENT_MAX_TURNS."
+                    "description": "Maximum turns for this delegate. Overrides recipe settings.max_turns and HATBOO_SUBAGENT_MAX_TURNS (legacy: GOOSE_SUBAGENT_MAX_TURNS)."
                 },
                 "context": {
                     "type": "string",
@@ -766,7 +771,7 @@ impl SummonClient {
                  • Current recipe's sub_recipes\n\
                  • .agents/recipes/, .agents/agents/ (project-level)\n\
                  • ~/.agents/agents/ (global)\n\
-                 • GOOSE_RECIPE_PATH directories",
+                 • HATBOO_RECIPE_PATH (or legacy GOOSE_RECIPE_PATH) directories",
             )]);
         }
 
@@ -1308,8 +1313,8 @@ impl SummonClient {
         provider_name: &str,
         provider_default_model: Option<&str>,
     ) -> Result<oi_kit_providers::model::ModelConfig, anyhow::Error> {
-        let env_model = std::env::var("GOOSE_SUBAGENT_MODEL").ok();
-        let env_provider = std::env::var("GOOSE_SUBAGENT_PROVIDER").ok();
+        let env_model = crate::config::env_compat::var_for_key("GOOSE_SUBAGENT_MODEL").ok();
+        let env_provider = crate::config::env_compat::var_for_key("GOOSE_SUBAGENT_PROVIDER").ok();
         let recipe_settings = recipe.settings.as_ref();
         let configured = Config::global().all_values().ok();
         let configured_provider = configured
@@ -1359,7 +1364,7 @@ impl SummonClient {
             })
             .ok_or_else(|| {
                 anyhow::anyhow!(
-                    "No model configured for provider '{}'; set GOOSE_SUBAGENT_MODEL",
+                    "No model configured for provider '{}'; set HATBOO_SUBAGENT_MODEL",
                     provider_name
                 )
             })?;
@@ -1400,7 +1405,7 @@ impl SummonClient {
         recipe: &Recipe,
         session: &crate::session::Session,
     ) -> Result<(String, oi_kit_providers::model::ModelConfig)> {
-        let env_provider = std::env::var("GOOSE_SUBAGENT_PROVIDER").ok();
+        let env_provider = crate::config::env_compat::var_for_key("GOOSE_SUBAGENT_PROVIDER").ok();
         let provider_name = recipe
             .settings
             .as_ref()

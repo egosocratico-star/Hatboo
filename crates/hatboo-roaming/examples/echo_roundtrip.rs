@@ -1,20 +1,20 @@
-//! Minimal end-to-end example of the `goose-roaming` library API.
+//! Minimal end-to-end example of the `hatboo-roaming` library API.
 //!
 //! It shows the whole surface a consumer touches — identity, bind, share,
 //! accept a peer's key, exchange cards, dial, and exchange bytes over the
-//! authorized stream — without any dependency on goose's agent internals. The
+//! authorized stream — without any dependency on Hatboo's agent internals. The
 //! "agent" here is a trivial echo server plugged in via the [`AcpStreamServer`]
-//! trait; a real consumer would call goose's ACP `serve` instead (see
-//! `goose-cli`'s bridge).
+//! trait; a real consumer would call Hatboo's ACP `serve` instead (see
+//! `hatboo-cli`'s bridge).
 //!
 //! Run it:
 //!
 //! ```bash
-//! cargo run -p goose-roaming --example echo_roundtrip
+//! cargo run -p hatboo-roaming --example echo_roundtrip
 //! ```
 //!
 //! It runs both ends in one process over loopback (relays disabled), so it
-//! needs no network. For a real two-machine test, use the `goose roam` CLI.
+//! needs no network. For a real two-machine test, use the `hatboo roam` CLI.
 
 use std::sync::Arc;
 

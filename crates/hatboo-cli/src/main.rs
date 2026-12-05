@@ -35,6 +35,12 @@ async fn run() -> Result<()> {
 }
 
 fn main() -> Result<()> {
+    // Canonical `HATBOO_*` variables are mirrored into the legacy `GOOSE_*`
+    // names before any thread reads the environment.
+    hatboo::config::env_compat::promote_hatboo_prefix();
+    // Bring data written by the pre-rebrand Goose directories along on first run.
+    hatboo::config::paths::migrate_legacy_dirs();
+
     #[cfg(windows)]
     enable_windows_vt_processing();
 

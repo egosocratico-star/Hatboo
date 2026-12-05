@@ -19,11 +19,11 @@ async fn main() -> Result<()> {
                 );
             }
             "-h" | "--help" => {
-                println!("Usage: goose-acp [--with-builtin <NAME,...>]");
+                println!("Usage: hatboo-acp [--with-builtin <NAME,...>]");
                 return Ok(());
             }
             "-V" | "--version" => {
-                println!("goose-acp {}", env!("CARGO_PKG_VERSION"));
+                println!("hatboo-acp {}", env!("CARGO_PKG_VERSION"));
                 return Ok(());
             }
             unknown => bail!("unknown argument: {unknown}"),

@@ -3,7 +3,7 @@ use crate::providers::inventory::ensure_refresh_identity_current;
 
 impl HandleDispatchFrom<Client> for AcpConnectionHandler {
     fn describe_chain(&self) -> impl std::fmt::Debug {
-        "goose-acp"
+        "hatboo-acp"
     }
 
     fn handle_dispatch_from(

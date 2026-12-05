@@ -38,19 +38,19 @@ fn expected_asset_name() -> &'static str {
     }
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     {
-        "hatboo-aarch64-apple-darwin.tar.gz"
+        "hatboo-aarch64-apple-darwin.zip"
     }
     #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
     {
-        "hatboo-x86_64-apple-darwin.tar.gz"
+        "hatboo-x86_64-apple-darwin.zip"
     }
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     {
-        "hatboo-x86_64-unknown-linux-gnu.tar.gz"
+        "hatboo-x86_64-unknown-linux-gnu.zip"
     }
     #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
     {
-        "hatboo-aarch64-unknown-linux-gnu.tar.gz"
+        "hatboo-aarch64-unknown-linux-gnu.zip"
     }
     #[cfg(not(any(
         all(target_os = "windows", target_arch = "x86_64"),

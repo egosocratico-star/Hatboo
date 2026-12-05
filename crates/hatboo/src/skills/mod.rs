@@ -104,25 +104,25 @@ pub(crate) fn validate_skill_name(name: &str) -> Result<(), Error> {
     Ok(())
 }
 
-const DEFAULT_GOOSE_DOCS_ROOT: &str = "https://hatboo.local";
-const GOOSE_DOCS_ROOT_PLACEHOLDER: &str = "{{GOOSE_DOCS_ROOT}}";
+const DEFAULT_HATBOO_DOCS_ROOT: &str = "https://hatboo.local";
+const HATBOO_DOCS_ROOT_PLACEHOLDER: &str = "{{HATBOO_DOCS_ROOT}}";
 
-/// Substitute the `{{GOOSE_DOCS_ROOT}}` placeholder in the builtin
-/// `goose-doc-guide` skill with the resolved docs root. Resolution is
-/// deterministic: the configured `GOOSE_DOCS_ROOT` if set, otherwise the
+/// Substitute the `{{HATBOO_DOCS_ROOT}}` placeholder in the builtin
+/// `hatboo-doc-guide` skill with the resolved docs root. Resolution is
+/// deterministic: the configured `HATBOO_DOCS_ROOT` if set, otherwise the
 /// canonical online docs root.
 fn resolve_docs_root_placeholder(skill: &SourceEntry, content: &str, docs_root: &str) -> String {
-    if skill.name != "goose-doc-guide" || skill.source_type != SourceType::BuiltinSkill {
+    if skill.name != "hatboo-doc-guide" || skill.source_type != SourceType::BuiltinSkill {
         return content.to_string();
     }
 
-    content.replace(GOOSE_DOCS_ROOT_PLACEHOLDER, docs_root)
+    content.replace(HATBOO_DOCS_ROOT_PLACEHOLDER, docs_root)
 }
 
 pub fn skills_for_session(working_dir: &Path) -> Result<Vec<SourceEntry>> {
     let docs_root = Config::global()
         .get_goose_docs_root()?
-        .unwrap_or_else(|| DEFAULT_GOOSE_DOCS_ROOT.to_string());
+        .unwrap_or_else(|| DEFAULT_HATBOO_DOCS_ROOT.to_string());
     Ok(discover_skills(Some(working_dir))
         .into_iter()
         .filter(|skill| {
@@ -193,7 +193,7 @@ fn inferred_discoverable_skill_root(path: &Path) -> Option<PathBuf> {
             == Some("skills")
             && matches!(
                 parent.file_name().and_then(|name| name.to_str()),
-                Some(".goose") | Some(".claude") | Some(".agents")
+                Some(".hatboo") | Some(".goose") | Some(".claude") | Some(".agents")
             );
         is_project_skills_root.then(|| ancestor.to_path_buf())
     })
@@ -328,6 +328,7 @@ fn all_skill_dirs_with_config(working_dir: Option<&Path>, config: &Config) -> Ve
     if let Some(wd) = working_dir {
         for path in [
             wd.join(".agents").join("skills"),
+            wd.join(".hatboo").join("skills"),
             wd.join(".goose").join("skills"),
             wd.join(".claude").join("skills"),
         ] {
@@ -368,6 +369,8 @@ fn all_skill_dirs_with_config(working_dir: Option<&Path>, config: &Config) -> Ve
     });
     if let Some(h) = home.as_ref() {
         for path in [
+            h.join(".hatboo").join("skills"),
+            h.join(".goose").join("skills"),
             h.join(".claude").join("skills"),
             h.join(".config").join("agents").join("skills"),
         ] {
@@ -529,13 +532,13 @@ mod tests {
         assert_path_rejected_by_source_crud(&skill.path, &skill.name, skill_dir);
     }
 
-    fn builtin_goose_doc_guide_skill() -> SourceEntry {
+    fn builtin_hatboo_doc_guide_skill() -> SourceEntry {
         SourceEntry {
             source_type: SourceType::BuiltinSkill,
-            name: "goose-doc-guide".to_string(),
+            name: "hatboo-doc-guide".to_string(),
             description: "Test docs skill".to_string(),
-            content: "Docs root: {{GOOSE_DOCS_ROOT}}.".to_string(),
-            path: "builtin://skills/goose-doc-guide".to_string(),
+            content: "Docs root: {{HATBOO_DOCS_ROOT}}.".to_string(),
+            path: "builtin://skills/hatboo-doc-guide".to_string(),
             global: true,
             writable: true,
             supporting_files: Vec::new(),
@@ -544,21 +547,21 @@ mod tests {
     }
 
     #[test]
-    fn resolve_docs_root_placeholder_substitutes_builtin_goose_doc_guide_root() {
-        let skill = builtin_goose_doc_guide_skill();
+    fn resolve_docs_root_placeholder_substitutes_builtin_hatboo_doc_guide_root() {
+        let skill = builtin_hatboo_doc_guide_skill();
 
         let rendered =
-            resolve_docs_root_placeholder(&skill, &skill.content, "/tmp/goose docs/root");
+            resolve_docs_root_placeholder(&skill, &skill.content, "/tmp/hatboo docs/root");
 
-        assert_eq!(rendered, "Docs root: /tmp/goose docs/root.");
+        assert_eq!(rendered, "Docs root: /tmp/hatboo docs/root.");
     }
 
     #[test]
-    fn resolve_docs_root_placeholder_ignores_non_builtin_goose_doc_guide_skills() {
-        let mut skill = builtin_goose_doc_guide_skill();
+    fn resolve_docs_root_placeholder_ignores_non_builtin_hatboo_doc_guide_skills() {
+        let mut skill = builtin_hatboo_doc_guide_skill();
         skill.source_type = SourceType::Skill;
 
-        let rendered = resolve_docs_root_placeholder(&skill, &skill.content, "/tmp/goose-docs");
+        let rendered = resolve_docs_root_placeholder(&skill, &skill.content, "/tmp/hatboo-docs");
 
         assert_eq!(rendered, skill.content);
     }

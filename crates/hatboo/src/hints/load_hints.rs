@@ -7,6 +7,9 @@ use std::{
 use crate::config::paths::Paths;
 use crate::hints::import_files::read_referenced_files;
 
+pub const HATBOO_HINTS_FILENAME: &str = ".hatboohints";
+/// Legacy filename, kept so projects created before the rebrand keep loading
+/// their instructions.
 pub const GOOSE_HINTS_FILENAME: &str = ".goosehints";
 pub const AGENTS_MD_FILENAME: &str = "AGENTS.md";
 
@@ -17,6 +20,7 @@ pub fn get_context_filenames() -> Vec<String> {
         .get_param::<Vec<String>>("CONTEXT_FILE_NAMES")
         .unwrap_or_else(|_| {
             vec![
+                HATBOO_HINTS_FILENAME.to_string(),
                 GOOSE_HINTS_FILENAME.to_string(),
                 AGENTS_MD_FILENAME.to_string(),
             ]
@@ -293,7 +297,7 @@ pub fn load_hint_files(
 
     let mut hints = String::new();
     if !global_hints_contents.is_empty() {
-        hints.push_str("\n### Global Hints\nThese are my global goose hints.\n");
+        hints.push_str("\n### Global Hints\nThese are my global Hatboo hints.\n");
         hints.push_str(&global_hints_contents.join("\n"));
     }
 
@@ -332,6 +336,28 @@ mod tests {
         let hints = load_hint_files(dir.path(), &[GOOSE_HINTS_FILENAME.to_string()], &gitignore);
 
         assert!(hints.contains("Test hint content"));
+    }
+
+    #[test]
+    fn test_hatboohints_when_present() {
+        let dir = TempDir::new().unwrap();
+
+        fs::write(
+            dir.path().join(HATBOO_HINTS_FILENAME),
+            "Canonical hint content",
+        )
+        .unwrap();
+        let gitignore = create_dummy_gitignore();
+        let hints = load_hint_files(
+            dir.path(),
+            &[
+                HATBOO_HINTS_FILENAME.to_string(),
+                GOOSE_HINTS_FILENAME.to_string(),
+            ],
+            &gitignore,
+        );
+
+        assert!(hints.contains("Canonical hint content"));
     }
 
     #[test]
