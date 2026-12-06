@@ -163,12 +163,15 @@ async fn save_and_set(
         .await
 }
 
+/// A provider that never answers must not hang the doctor command.
+const PROVIDER_TEST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+
 async fn test_provider(
     provider: &dyn Provider,
     model_config: &oi_kit_providers::model::ModelConfig,
 ) -> Result<(), ProviderError> {
     let messages = vec![Message::user().with_text("Say 'hello' and nothing else.")];
-    crate::session_context::with_session_id(
+    let request = crate::session_context::with_session_id(
         Some("doctor-check".to_string()),
         provider.complete(
             model_config,
@@ -176,9 +179,17 @@ async fn test_provider(
             &messages,
             &[],
         ),
-    )
-    .await?;
-    Ok(())
+    );
+    match tokio::time::timeout(PROVIDER_TEST_TIMEOUT, request).await {
+        Ok(response) => {
+            response?;
+            Ok(())
+        }
+        Err(_) => Err(ProviderError::ExecutionError(format!(
+            "provider did not answer within {}s",
+            PROVIDER_TEST_TIMEOUT.as_secs()
+        ))),
+    }
 }
 
 async fn try_create_and_test(
