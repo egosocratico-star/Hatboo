@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.3
+
+### Infrastructure
+
+- Every platform also publishes a `-lean` zip (smaller feature set) with its checksum and
+  Sigstore signature.
+- CLI coverage baseline: 44.92% of lines, 48.21% of functions after the new session/output
+  tests.
+
 ## 0.2.2
 
 ### Infrastructure
@@ -29,10 +38,6 @@
 - Release assets are signed with Sigstore (cosign, keyless) and `hatboo update` verifies the
   signature against the release workflow identity before installing. Releases without a bundle
   still install after the checksum check.
-- Every platform also publishes a `-lean` zip (smaller feature set) with its checksum and
-  signature.
-- CLI coverage baseline: 44.92% of lines, 48.21% of functions after the new session/output tests.
-
 ## 0.2.1
 
 ### Fixed
