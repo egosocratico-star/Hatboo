@@ -114,6 +114,22 @@ jobs:
           name: lcov
           path: lcov.info
 
+  mcp-conformance:
+    name: MCP conformance smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the probe driver and the fixture server
+        run: |
+          cargo build -p hatboo-cli --bin hatboo --bin mcp_conformance_driver
+          cargo build -p hatboo-test-support --bin conformance_server
+      - name: Run the tools_call scenario
+        env:
+          MCP_CONFORMANCE_SCENARIO: tools_call
+        run: cargo run -p hatboo-cli --bin mcp_conformance_driver -- target/debug/conformance_server
+
   dependencies:
     name: Dependency policy
     runs-on: ubuntu-latest
