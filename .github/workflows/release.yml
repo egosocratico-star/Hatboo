@@ -41,14 +41,19 @@ jobs:
         include:
           - os: windows-latest
             asset: hatboo-x86_64-pc-windows-msvc.zip
+            lean_asset: hatboo-x86_64-pc-windows-msvc-lean.zip
           - os: ubuntu-latest
             asset: hatboo-x86_64-unknown-linux-gnu.zip
+            lean_asset: hatboo-x86_64-unknown-linux-gnu-lean.zip
           - os: ubuntu-24.04-arm
             asset: hatboo-aarch64-unknown-linux-gnu.zip
+            lean_asset: hatboo-aarch64-unknown-linux-gnu-lean.zip
           - os: macos-15-intel
             asset: hatboo-x86_64-apple-darwin.zip
+            lean_asset: hatboo-x86_64-apple-darwin-lean.zip
           - os: macos-latest
             asset: hatboo-aarch64-apple-darwin.zip
+            lean_asset: hatboo-aarch64-apple-darwin-lean.zip
     steps:
       - uses: actions/checkout@v7
 
@@ -122,3 +127,34 @@ jobs:
             extra/hatboo.*
             extra/man/*.1
           fail_on_unmatched_files: false
+      # A second, much smaller build without the heavy optional features
+      # (local inference, voice, bundled MCP servers, roaming...).
+      - name: Build lean binary
+        env:
+          AWS_LC_SYS_PREBUILT_NASM: "1"
+        run: cargo build --release --locked -p hatboo-cli --bin hatboo --no-default-features --features lean
+
+      - name: Package lean (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          Compress-Archive -Path target\release\hatboo.exe -DestinationPath ${{ matrix.lean_asset }} -Force
+          (Get-FileHash -Algorithm SHA256 ${{ matrix.lean_asset }}).Hash.ToLower() + "  ${{ matrix.lean_asset }}" |
+            Set-Content -Encoding ascii "${{ matrix.lean_asset }}.sha256"
+
+      - name: Package lean (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          zip -j ${{ matrix.lean_asset }} target/release/hatboo
+          shasum -a 256 ${{ matrix.lean_asset }} > "${{ matrix.lean_asset }}.sha256"
+
+      - name: Sign the lean asset (keyless)
+        run: cosign sign-blob --yes --bundle "${{ matrix.lean_asset }}.sigstore.json" "${{ matrix.lean_asset }}"
+
+      - name: Publish lean release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ matrix.lean_asset }}
+            ${{ matrix.lean_asset }}.sha256
+            ${{ matrix.lean_asset }}.sigstore.json
+          fail_on_unmatched_files: true
