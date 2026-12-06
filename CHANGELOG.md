@@ -14,9 +14,9 @@
   (debug binary measured: 1607 ms -> 68 ms).
 - The documentation site covers the CLI, sessions, providers, MCP, recipes, ACP, roaming, ODD,
   observability, security, Docker, troubleshooting and development.
-- Removed `/FORCE:MULTIPLE` from the Windows linker flags. The legacy msvcrt import library is
-  excluded instead, and the two stdio aliases llama.cpp referenced are provided by the `hatboo`
-  library forwarding to the UCRT.
+- Attempted to remove `/FORCE:MULTIPLE`: excluding the legacy msvcrt library works in debug, but
+  the Windows release link needs `__CxxFrameHandler3`, which only the dynamic msvcrt provides in
+  release. The flag stays until the offending native dependency is built against the UCRT.
 - Added a `Dockerfile` (lean feature set) and an OpenSSF Scorecard workflow.
 - More session/output tests.
 - The full `hatboo` library suite now passes on Windows (2171 tests): portable test

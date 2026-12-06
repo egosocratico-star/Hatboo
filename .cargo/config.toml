@@ -1,10 +1,8 @@
-# /STACK only: the CRT workaround for native dependencies lives in
-# crates/hatboo-cli/build.rs, so it never applies to build scripts.
 [target.x86_64-pc-windows-msvc]
-rustflags = ["-C", "link-args=/STACK:8388608"]
+rustflags = ["-C", "link-args=/FORCE:MULTIPLE /STACK:8388608"]
 
 [target.aarch64-pc-windows-msvc]
-rustflags = ["-C", "link-args=/STACK:8388608"]
+rustflags = ["-C", "link-args=/FORCE:MULTIPLE /STACK:8388608"]
 
 [target.wasm32-unknown-unknown]
 runner = "wasm-bindgen-test-runner"
