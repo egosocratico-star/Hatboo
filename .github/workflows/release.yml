@@ -9,6 +9,8 @@ permissions:
   # Keyless Sigstore signing exchanges the workflow's OIDC token for a
   # short-lived certificate.
   id-token: write
+  # SLSA build provenance attestations are stored in the repository.
+  attestations: write
 
 env:
   CARGO_TERM_COLOR: always
@@ -153,6 +155,13 @@ jobs:
 
       - name: Sign the lean asset (keyless)
         run: cosign sign-blob --yes --bundle "${{ matrix.lean_asset }}.sigstore.json" "${{ matrix.lean_asset }}"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            ${{ matrix.asset }}
+            ${{ matrix.lean_asset }}
 
       - name: Publish lean release
         uses: softprops/action-gh-release@v2

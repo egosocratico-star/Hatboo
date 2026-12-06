@@ -10,6 +10,13 @@
 - The installers are attached to every release, so they can be run straight from
   `releases/latest/download`.
 
+### Security
+
+- Secret scanning with push protection and Dependabot security updates are enabled on the
+  repository, with branch and release-tag protection rules.
+- CodeQL analyzes the Rust workspace, and releases publish SLSA build provenance attestations.
+- CI fails if `hatboo-cli` line coverage drops below 40%.
+
 ### Fixed
 
 - Provider probing in `hatboo doctor` gives up after 30 seconds instead of hanging.
