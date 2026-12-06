@@ -16,6 +16,15 @@ text.
   rebuild from source with your replacement in place. Replacing `bat` with a
   permissively licensed highlighter is tracked as a future task.
 
+## Adapted material
+
+- **Hatboo Shell** (<https://github.com/Hatboo-Programming/hatboo-shell>, MIT;
+  its skill files declare Apache-2.0). Six skills were adapted into
+  `crates/hatboo/src/skills/builtins`: work-unit-commits, chained-pr,
+  skill-creator, comment-writer, cognitive-doc-design and tui-design. The shared
+  sensitive-path policy in `hatboo::security::sensitive_paths` is adapted from
+  its `runtime/sensitive-paths.mjs`.
+
 ## Attribution
 
 Hatboo derives from the Goose project (Apache-2.0). See `NOTICE`.

@@ -10,6 +10,14 @@
 - The installers are attached to every release, so they can be run straight from
   `releases/latest/download`.
 
+### Added
+
+- Six built-in skills adapted from Hatboo Shell: work-unit-commits, chained-pr,
+  skill-creator, comment-writer, cognitive-doc-design and tui-design.
+- A shared sensitive-path policy (`hatboo::security::sensitive_paths`): the
+  permission judge never auto-approves reads of SSH keys, credentials, secrets
+  directories, env files or key material.
+
 ### Security
 
 - Secret scanning with push protection and Dependabot security updates are enabled on the

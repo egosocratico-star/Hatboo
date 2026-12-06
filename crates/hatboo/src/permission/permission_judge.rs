@@ -152,6 +152,13 @@ pub async fn detect_read_only_requests(
         return vec![];
     }
     let tool = create_read_only_tool();
+    // Captured before the requests are consumed: sensitive paths are never
+    // auto-approved, even if the judge calls them read-only.
+    let sensitive_ids: Vec<&str> = tool_requests
+        .iter()
+        .filter(|request| touches_sensitive_path(request))
+        .map(|request| request.id.as_str())
+        .collect();
     let check_messages = create_check_messages(tool_requests);
 
     let context = PermissionJudgeContext {};
@@ -178,10 +185,29 @@ pub async fn detect_read_only_requests(
 
     // Process the response and return an empty vector if the response is invalid
     if let Ok((message, _usage)) = res {
-        extract_read_only_request_ids(&message).unwrap_or_default()
+        extract_read_only_request_ids(&message)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|id| !sensitive_ids.contains(&id.as_str()))
+            .collect()
     } else {
         vec![]
     }
+}
+
+/// Sensitive paths are never auto-approved, even when the judge calls the
+/// request read-only: reading a key, a credential file or an env file still
+/// needs consent.
+fn touches_sensitive_path(request: &ToolRequest) -> bool {
+    let Ok(call) = &request.tool_call else {
+        return false;
+    };
+    let Some(arguments) = &call.arguments else {
+        return false;
+    };
+    crate::security::sensitive_paths::mentions_sensitive_path(
+        &Value::Object(arguments.clone()).to_string(),
+    )
 }
 
 /// Result of permission checking for tool requests
@@ -208,6 +234,22 @@ mod tests {
             metadata: None,
             tool_meta: None,
         }
+    }
+
+    #[test]
+    fn sensitive_paths_are_never_treated_as_read_only() {
+        assert!(touches_sensitive_path(&request(
+            "ssh-key",
+            "Get-Content C:\\Users\\me\\.ssh\\id_rsa"
+        )));
+        assert!(touches_sensitive_path(&request(
+            "env-file",
+            "cat project/.env"
+        )));
+        assert!(!touches_sensitive_path(&request(
+            "ordinary",
+            "cargo test -p hatboo"
+        )));
     }
 
     #[test]
