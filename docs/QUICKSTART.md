@@ -1,6 +1,20 @@
 # Quickstart
 
-## 1. Build
+## 1. Install or build
+
+Windows (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/egosocratico-star/Hatboo/main/scripts/install.ps1 | iex
+```
+
+Linux and macOS:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/egosocratico-star/Hatboo/main/install.sh | sh
+```
+
+Or build from source:
 
 ```powershell
 cargo build --release -p hatboo-cli --bin hatboo

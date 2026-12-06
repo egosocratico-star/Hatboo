@@ -18,6 +18,27 @@ telemetry, forced updates, or hidden network calls.
 - **Organic-Driven Development (ODD).** A built-in protocol that scales process to the real risk of a
   change and keeps large features resumable from one document.
 
+## Install
+
+Prebuilt binaries are published for Windows, Linux and macOS on the
+[Releases](https://github.com/egosocratico-star/Hatboo/releases) page.
+
+Windows (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/egosocratico-star/Hatboo/main/scripts/install.ps1 | iex
+```
+
+Linux and macOS:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/egosocratico-star/Hatboo/main/install.sh | sh
+```
+
+Both installers verify the SHA-256 checksum, put the binary in a per-user
+directory and (on Windows) add it to your PATH. Then run `hatboo configure`.
+A much smaller `-lean` build is attached to every release for download.
+
 ## Requirements
 
 - Rust `1.99.0` (see `rust-toolchain.toml`)

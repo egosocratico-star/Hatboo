@@ -29,6 +29,8 @@ case "$os:$arch" in
   Linux:aarch64|Linux:arm64) asset="hatboo-aarch64-unknown-linux-gnu.zip" ;;
   Darwin:x86_64) asset="hatboo-x86_64-apple-darwin.zip" ;;
   Darwin:arm64)  asset="hatboo-aarch64-apple-darwin.zip" ;;
+  # Git Bash, MSYS2 and Cygwin on Windows.
+  MINGW*:x86_64|MSYS*:x86_64|CYGWIN*:x86_64) asset="hatboo-x86_64-pc-windows-msvc.zip" ;;
   *)
     echo "error: unsupported platform $os/$arch" >&2
     exit 1
@@ -83,8 +85,13 @@ fi
 
 if command -v unzip >/dev/null 2>&1; then
   unzip -q "$tmpdir/$asset" -d "$tmpdir"
-else
+elif command -v python3 >/dev/null 2>&1; then
   python3 -m zipfile -e "$tmpdir/$asset" "$tmpdir"
+elif command -v python >/dev/null 2>&1; then
+  python -m zipfile -e "$tmpdir/$asset" "$tmpdir"
+else
+  echo "error: need unzip or python to extract the archive" >&2
+  exit 1
 fi
 
 install_dir="${HATBOO_INSTALL_DIR:-}"
@@ -95,11 +102,29 @@ if [ -z "$install_dir" ]; then
     install_dir="/usr/local/bin"
   fi
 fi
+binary="hatboo"
+case "$os" in
+  MINGW*|MSYS*|CYGWIN*) binary="hatboo.exe" ;;
+esac
 mkdir -p "$install_dir"
-install -m 755 "$tmpdir/hatboo" "$install_dir/hatboo"
+install -m 755 "$tmpdir/$binary" "$install_dir/$binary"
 
-echo "Installed hatboo to $install_dir/hatboo"
+echo "Installed hatboo to $install_dir/$binary"
 case ":$PATH:" in
   *":$install_dir:"*) ;;
-  *) echo "Add $install_dir to PATH to run it." ;;
+  *)
+    echo "Add $install_dir to PATH, for example:"
+    echo "  export PATH=\"$install_dir:\$PATH\""
+    ;;
 esac
+
+existing="$(command -v hatboo 2>/dev/null || true)"
+if [ -n "$existing" ] && [ "$existing" != "$install_dir/$binary" ] && [ "$existing" != "$install_dir/hatboo" ]; then
+  echo "warning: another 'hatboo' was found at $existing and may take precedence" >&2
+fi
+
+echo
+echo "Next steps:"
+echo "  hatboo configure    # choose a provider and model"
+echo "  hatboo doctor       # check the setup"
+echo "  hatboo session      # start working"

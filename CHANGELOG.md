@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Easier installation: the Windows installer adds its directory to the user PATH and
+  both installers detect a conflicting `hatboo` command. `install.sh` now supports
+  Git Bash/MSYS/Cygwin and more extraction fallbacks.
+- The installers are attached to every release, so they can be run straight from
+  `releases/latest/download`.
+
+### Fixed
+
+- Provider probing in `hatboo doctor` gives up after 30 seconds instead of hanging.
+
 ## 0.2.3
 
 ### Infrastructure

@@ -118,6 +118,8 @@ jobs:
           done
           cargo run --release --locked -p hatboo-cli --bin generate_manpages
           cp target/man/* extra/man/ 2>/dev/null || true
+          cp install.sh extra/install.sh
+          cp scripts/install.ps1 extra/install.ps1
 
       - name: Publish completions and man pages
         if: matrix.asset == 'hatboo-x86_64-unknown-linux-gnu.zip'
@@ -126,6 +128,8 @@ jobs:
           files: |
             extra/hatboo.*
             extra/man/*.1
+            extra/install.sh
+            extra/install.ps1
           fail_on_unmatched_files: false
       # A second, much smaller build without the heavy optional features
       # (local inference, voice, bundled MCP servers, roaming...).
