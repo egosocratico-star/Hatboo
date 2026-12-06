@@ -35,7 +35,19 @@ impl Session {
         command.args(args);
         command.env("HATBOO_PATH_ROOT", root.path());
         command.env("HATBOO_DISABLE_KEYRING", "1");
+        command.env("HATBOO_TELEMETRY_OFF", "1");
         command.env("NO_COLOR", "1");
+        // Skip first-run onboarding (it only runs when no config exists) so
+        // the interactive test reaches the prompt.
+        let config_dir = root.path().join("config");
+        std::fs::create_dir_all(&config_dir).unwrap();
+        std::fs::write(
+            config_dir.join("config.yaml"),
+            "GOOSE_PROVIDER: openai\nGOOSE_MODEL: gpt-4o\n",
+        )
+        .unwrap();
+        command.env("HATBOO_PROVIDER", "openai");
+        command.env("HATBOO_MODEL", "gpt-4o");
         let child = pty.slave.spawn_command(command).expect("spawn hatboo");
         drop(pty.slave);
 
@@ -74,11 +86,22 @@ impl Session {
         self.writer.flush().unwrap();
     }
 
+    /// Records a chunk and answers terminal queries the app blocks on.
+    /// `console` asks for the cursor position with `ESC [ 6 n` and waits for
+    /// `ESC [ row ; col R`; a bare PTY never replies on its own.
+    fn absorb(&mut self, chunk: String) {
+        let queries = chunk.matches("\u{1b}[6n").count();
+        self.seen.push_str(&chunk);
+        for _ in 0..queries {
+            self.send("\u{1b}[1;1R");
+        }
+    }
+
     /// Waits for any output and returns it, failing on timeout.
     fn read_some(&mut self) -> String {
         match self.output.recv_timeout(TIMEOUT) {
             Ok(chunk) => {
-                self.seen.push_str(&chunk);
+                self.absorb(chunk.clone());
                 chunk
             }
             Err(error) => panic!("no output from hatboo: {error}; seen:\n{}", self.seen),
@@ -98,7 +121,7 @@ impl Session {
                 self.seen
             );
             if let Ok(chunk) = self.output.recv_timeout(left) {
-                self.seen.push_str(&chunk);
+                self.absorb(chunk);
             }
         }
     }
@@ -107,8 +130,17 @@ impl Session {
         let deadline = Instant::now() + TIMEOUT;
         loop {
             if let Some(status) = self.child.try_wait().unwrap() {
-                assert_eq!(status.exit_code(), 0, "hatboo exited with {status}:\n{}", self.seen);
+                assert_eq!(
+                    status.exit_code(),
+                    0,
+                    "hatboo exited with {status}:\n{}",
+                    self.seen
+                );
                 return;
+            }
+            // Keep answering terminal queries while the app shuts down.
+            while let Ok(chunk) = self.output.try_recv() {
+                self.absorb(chunk);
             }
             assert!(
                 Instant::now() < deadline,
@@ -129,12 +161,10 @@ fn help_renders_in_a_terminal() {
 }
 
 #[test]
-fn interactive_session_starts_and_exits_on_interrupt() {
+fn interactive_session_starts_and_exits() {
     let mut session = Session::spawn(&[]);
-    // Whatever the first screen is (welcome, onboarding or prompt), it renders.
-    session.read_some();
-    // Ctrl-C leaves the interactive session instead of hanging.
-    session.send("\u{3}");
-    session.send("\u{3}");
+    // The prompt only accepts input once the session has rendered it.
+    session.expect("Enter to send");
+    session.send("/exit\r");
     session.wait();
 }

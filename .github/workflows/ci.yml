@@ -43,6 +43,10 @@ jobs:
         env:
           AWS_LC_SYS_PREBUILT_NASM: "1"
         run: cargo test -p hatboo-mcp --lib
+      - name: Run the terminal UI smoke tests
+        env:
+          AWS_LC_SYS_PREBUILT_NASM: "1"
+        run: cargo test -p hatboo-cli --test tui_smoke -- --test-threads=1
 
   msrv:
     name: MSRV (1.95)

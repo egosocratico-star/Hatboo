@@ -5,9 +5,7 @@
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities};
 use rmcp::transport::stdio;
-use rmcp::{
-    tool, tool_handler, tool_router, ErrorData as McpError, ServerHandler, ServiceExt,
-};
+use rmcp::{tool, tool_handler, tool_router, ErrorData as McpError, ServerHandler, ServiceExt};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
